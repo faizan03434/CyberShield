@@ -1,0 +1,6 @@
+@CyberShield.Api_HostAddress = http://localhost:5082
+
+GET {{CyberShield.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

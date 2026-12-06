@@ -1,0 +1,15 @@
+# CyberShield ETL dependencies
+# Install with: pip install -r etl/requirements.txt
+
+# Database connectivity
+psycopg2-binary>=2.9.9          # PostgreSQL driver with COPY support
+
+# Data processing
+pandas>=2.2.0                   # DataFrame ETL, chunked CSV reading
+numpy>=1.26.0                   # Numeric coercion helpers
+
+# Environment / configuration
+python-dotenv>=1.0.0            # Load .env file into os.environ
+
+# Type stubs (development / type-checking only)
+pandas-stubs>=2.2.0             ; extra == "dev"

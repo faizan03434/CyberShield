@@ -1,0 +1,30 @@
+# Data & dumps (never commit raw datasets or backups)
+data/
+*.csv
+*.dump
+
+# Environment secrets
+.env
+
+# .NET build output
+bin/
+obj/
+
+# Node / React
+node_modules/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# Benchmark results
+benchmarks/results/*.json
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
