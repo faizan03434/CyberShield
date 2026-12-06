@@ -4,6 +4,7 @@ import LoginForm from './components/LoginForm';
 import HourlyTrafficChart from './components/HourlyTrafficChart';
 import AlertsTable from './components/AlertsTable';
 import StatsBar from './components/StatsBar';
+import DbStatusBadge from './components/DbStatusBadge';
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -44,6 +45,7 @@ export default function App() {
           <span style={styles.brandSub}>Security Analytics · UET Lahore</span>
         </div>
         <div style={styles.userInfo}>
+          <DbStatusBadge />
           <span style={styles.roleTag}>{user.role}</span>
           <button style={styles.logoutBtn} onClick={handleLogout}>Log out</button>
         </div>
