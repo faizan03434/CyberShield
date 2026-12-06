@@ -1,10 +1,11 @@
 # Data & dumps (never commit raw datasets or backups)
-data/
+/data/
 *.csv
 *.dump
 
 # Environment secrets
 .env
+src/CyberShield.Api/appsettings.Development.json
 
 # .NET build output
 bin/

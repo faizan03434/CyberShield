@@ -83,6 +83,13 @@ builder.Services.AddScoped<AlertService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddSingleton<OtpService>();
+
+// ── SMTP / Email ──────────────────────────────────────────────────────────────
+var smtpSettings = builder.Configuration.GetSection("Smtp").Get<CyberShield.Api.Auth.SmtpSettings>()
+                   ?? new CyberShield.Api.Auth.SmtpSettings();
+builder.Services.AddSingleton(smtpSettings);
+builder.Services.AddScoped<EmailService>();
 
 // ── JWT Authentication ────────────────────────────────────────────────────────
 var jwtTokenService = new JwtTokenService(jwtSettings);
