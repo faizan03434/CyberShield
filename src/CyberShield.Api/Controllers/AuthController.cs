@@ -14,7 +14,7 @@ namespace CyberShield.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
-    private const string DemoPassword = "Password1!";
+    private const string DemoPassword = "adminPassword1!";
 
     private readonly UserService    _users;
     private readonly JwtTokenService _jwt;
