@@ -1,6 +1,10 @@
+import { useState } from 'react';
+import NotificationPanel from './NotificationPanel';
 import { C, FONT, SHADOW } from '../styles/theme';
 
-export default function Topbar({ user, onLogout }) {
+export default function Topbar({ user, onLogout, onNavigate }) {
+  const [showNotif, setShowNotif] = useState(false);
+
   const initials = user?.username
     ? user.username.slice(0, 2).toUpperCase()
     : 'FA';
@@ -31,26 +35,61 @@ export default function Topbar({ user, onLogout }) {
 
       {/* Right side */}
       <div style={styles.right}>
-        {/* Notification bell */}
-        <button style={styles.iconBtn} title="Notifications">
-          <span>🔔</span>
-          <span style={styles.notifBadge}>3</span>
-        </button>
 
-        {/* Settings */}
-        <button style={styles.iconBtn} title="Settings">⚙️</button>
+        {/* Notification bell — click to open dropdown */}
+        <div style={{ position: 'relative' }}>
+          <button
+            style={{
+              ...styles.iconBtn,
+              background: showNotif ? C.blueLight : 'none',
+            }}
+            title="Notifications"
+            onClick={() => setShowNotif(p => !p)}
+          >
+            <span>🔔</span>
+            <span style={styles.notifBadge}>3</span>
+          </button>
+
+          {/* Notification dropdown panel */}
+          {showNotif && (
+            <NotificationPanel
+              onClose={() => setShowNotif(false)}
+              onNavigate={(page) => {
+                onNavigate(page);
+                setShowNotif(false);
+              }}
+            />
+          )}
+        </div>
+
+        {/* Settings icon — navigates to settings page */}
+        <button
+          style={styles.iconBtn}
+          title="Settings"
+          onClick={() => onNavigate('settings')}
+        >
+          ⚙️
+        </button>
 
         {/* Divider */}
         <div style={styles.divider} />
 
         {/* User avatar */}
-        <div style={styles.userBlock}>
+        <div
+          style={styles.userBlock}
+          onClick={() => onNavigate('settings')}
+          title="Profile Settings"
+        >
           <div style={styles.avatar}>{initials}</div>
           <div style={styles.userText}>
             <span style={styles.userName}>{displayName}</span>
             <span style={styles.userRole}>{roleLabel}</span>
           </div>
-          <button style={styles.logoutBtn} onClick={onLogout} title="Log out">
+          <button
+            style={styles.logoutBtn}
+            onClick={(e) => { e.stopPropagation(); onLogout(); }}
+            title="Log out"
+          >
             ↩
           </button>
         </div>
@@ -71,7 +110,7 @@ const styles = {
     gap: 16,
     position: 'sticky',
     top: 0,
-    zIndex: 15,
+    zIndex: 100,
     fontFamily: FONT,
   },
   searchWrap: {
@@ -86,108 +125,53 @@ const styles = {
     padding: '0 12px',
     height: 38,
   },
-  searchIcon: { fontSize: '0.85rem', color: C.textMuted },
+  searchIcon:    { fontSize: '0.85rem', color: C.textMuted },
   searchInput: {
-    flex: 1,
-    border: 'none',
-    background: 'none',
-    outline: 'none',
-    fontSize: '0.85rem',
-    color: C.textSecondary,
-    fontFamily: FONT,
+    flex: 1, border: 'none', background: 'none', outline: 'none',
+    fontSize: '0.85rem', color: C.textSecondary, fontFamily: FONT,
   },
   searchShortcut: {
-    fontSize: '0.7rem',
-    color: C.textMuted,
-    background: C.bgCard,
-    border: `1px solid ${C.border}`,
-    borderRadius: 4,
-    padding: '1px 6px',
-    whiteSpace: 'nowrap',
+    fontSize: '0.7rem', color: C.textMuted,
+    background: C.bgCard, border: `1px solid ${C.border}`,
+    borderRadius: 4, padding: '1px 6px', whiteSpace: 'nowrap',
   },
   right: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    marginLeft: 'auto',
+    display: 'flex', alignItems: 'center',
+    gap: 4, marginLeft: 'auto',
   },
   iconBtn: {
-    position: 'relative',
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    padding: '6px 8px',
-    borderRadius: 6,
-    fontSize: '1.1rem',
-    color: C.textSecondary,
-    display: 'flex',
-    alignItems: 'center',
+    position: 'relative', background: 'none', border: 'none',
+    cursor: 'pointer', padding: '7px 9px', borderRadius: 8,
+    fontSize: '1.1rem', color: C.textSecondary,
+    display: 'flex', alignItems: 'center',
+    transition: 'background 0.15s',
   },
   notifBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    background: C.critical,
-    color: '#fff',
-    fontSize: '0.6rem',
-    fontWeight: 700,
-    borderRadius: '50%',
-    width: 14,
-    height: 14,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    position: 'absolute', top: 2, right: 2,
+    background: C.critical, color: '#fff',
+    fontSize: '0.6rem', fontWeight: 700,
+    borderRadius: '50%', width: 14, height: 14,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
-  divider: {
-    width: 1,
-    height: 28,
-    background: C.border,
-    margin: '0 4px',
-  },
+  divider: { width: 1, height: 28, background: C.border, margin: '0 6px' },
   userBlock: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 8,
-    padding: '4px 8px',
-    borderRadius: 8,
-    cursor: 'default',
+    display: 'flex', alignItems: 'center', gap: 8,
+    padding: '4px 8px', borderRadius: 8, cursor: 'pointer',
+    transition: 'background 0.15s',
   },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: '50%',
+    width: 34, height: 34, borderRadius: '50%',
     background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`,
-    color: '#fff',
-    fontSize: '0.8rem',
-    fontWeight: 700,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    color: '#fff', fontSize: '0.8rem', fontWeight: 700,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
     flexShrink: 0,
   },
-  userText: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  userName: {
-    fontSize: '0.85rem',
-    fontWeight: 600,
-    color: C.textPrimary,
-    lineHeight: 1.3,
-  },
-  userRole: {
-    fontSize: '0.7rem',
-    color: C.textMuted,
-    lineHeight: 1.3,
-  },
+  userText:  { display: 'flex', flexDirection: 'column' },
+  userName:  { fontSize: '0.85rem', fontWeight: 600, color: C.textPrimary, lineHeight: 1.3 },
+  userRole:  { fontSize: '0.7rem', color: C.textMuted, lineHeight: 1.3 },
   logoutBtn: {
-    background: 'none',
-    border: `1px solid ${C.border}`,
-    borderRadius: 6,
-    cursor: 'pointer',
-    padding: '4px 8px',
-    fontSize: '0.9rem',
-    color: C.textSecondary,
-    marginLeft: 4,
+    background: 'none', border: `1px solid ${C.border}`,
+    borderRadius: 6, cursor: 'pointer', padding: '4px 8px',
+    fontSize: '0.9rem', color: C.textSecondary, marginLeft: 4,
   },
 };
