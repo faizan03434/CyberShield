@@ -25,6 +25,7 @@ Column-name normalisation rules (match the features CSV quirks):
 from __future__ import annotations
 
 import datetime
+import hashlib
 import logging
 import time
 from pathlib import Path
@@ -51,6 +52,19 @@ PORT_COLS      = ("sport", "dsport")
 LABEL_COL      = "label"
 ATTACK_CAT_COL = "attack_cat"
 PROTO_COL      = "proto"
+
+
+# ---------------------------------------------------------------------------
+# SHA-256 file checksum (used by load.py for provenance)
+# ---------------------------------------------------------------------------
+
+def sha256_file(path: Path, buf_size: int = 1 << 20) -> str:
+    """Return lowercase hex SHA-256 of a file without loading it fully."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        while chunk := fh.read(buf_size):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 # ---------------------------------------------------------------------------
