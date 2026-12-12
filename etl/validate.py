@@ -148,11 +148,12 @@ def validate_chunk(
     }
     df.rename(columns=rename_map, inplace=True)
 
-    # Strip leading/trailing whitespace from all string columns (CIC headers
-    # have leading spaces in both column names and values).
-    df.columns = [c.strip() for c in df.columns]
+    # Strip BOM, leading/trailing whitespace from column names and values.
+    # UNSW-NB15 file 1 starts with a UTF-8 BOM which attaches to the first
+    # column value as 'ï»¿59.166.0.0' — strip it here.
+    df.columns = [c.strip().lstrip('\ufeff').lstrip('ï»¿') for c in df.columns]
     for col in df.select_dtypes(include="object").columns:
-        df[col] = df[col].str.strip()
+        df[col] = df[col].str.strip().str.lstrip('\ufeff')
 
     # ── 2. Parse timestamps ───────────────────────────────────────────────────
     # After rename, 'event_time' should exist for UNSW-NB15 (from 'Stime').

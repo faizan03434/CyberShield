@@ -551,16 +551,26 @@ def _read_chunks(
     Yield (chunk_df, chunk_offset) pairs.
     chunk_offset is the 0-based index of the first row in the chunk within
     the full file (excluding the header row).
+
+    UNSW-NB15 raw files have NO header row — column names come from config.
+    CIC-IDS2017 files DO have a header row — use header=0.
     """
     rows_yielded = 0
     offset = 0
 
+    # UNSW-NB15 has no header; use column names from DatasetConfig.
+    has_header = dataset_cfg.name != "UNSW-NB15"
+    col_names  = dataset_cfg.columns if not has_header else None
+
     for chunk in pd.read_csv(
         csv_path,
-        header=0,
+        header=0 if has_header else None,
+        names=col_names,
         low_memory=False,
         dtype=str,
         chunksize=settings.chunk_size,
+        encoding="utf-8-sig",   # handles BOM at start of file
+        on_bad_lines="skip",
     ):
         if limit and rows_yielded >= limit:
             break

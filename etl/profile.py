@@ -170,7 +170,7 @@ def profile_file(
         names=columns,
         dtype=str,             # read all as str; we coerce selectively
         chunksize=chunk_size,
-        encoding="latin-1",
+        encoding="utf-8-sig",  # handles BOM at start of UNSW-NB15 files
         low_memory=False,
         on_bad_lines="skip",   # skip malformed rows gracefully
     )
