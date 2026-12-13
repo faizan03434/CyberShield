@@ -206,14 +206,14 @@ def cmd_load(args: argparse.Namespace) -> int:
     summary = load_file(csv_path=csv_path, dataset_cfg=cfg, limit=args.limit)
 
     print(
-        f"\n{'─'*50}\n"
+        f"\n{'-'*50}\n"
         f"batch_id     : {summary['batch_id']}\n"
         f"loaded_rows  : {summary['loaded_rows']:,}\n"
         f"skipped_rows : {summary['skipped_rows']:,}  (already in ingest_registry)\n"
         f"rejected_rows: {summary['rejected_rows']:,}  (failed validation)\n"
         f"elapsed      : {summary['elapsed_sec']}s\n"
         f"throughput   : {summary['rows_per_sec']:,.0f} rows/sec\n"
-        f"{'─'*50}"
+        f"{'-'*50}"
     )
 
     if args.output:
@@ -232,11 +232,14 @@ def cmd_reconcile(args: argparse.Namespace) -> int:
     try:
         import pandas as pd
         from .load import reconcile
+        from .config import dataset_config
     except ImportError as e:
         print(f"ERROR: missing dependency for reconcile command: {e}", file=sys.stderr)
         return 1
 
     dataset = getattr(args, "dataset", None)
+    if dataset:
+        dataset = dataset_config(dataset).name
     print(f"Reconciling {'dataset=' + dataset if dataset else 'all datasets'} ...\n")
 
     df = reconcile(dataset=dataset)

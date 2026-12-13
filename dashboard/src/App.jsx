@@ -5,21 +5,21 @@ import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import OverviewPage from './components/pages/OverviewPage';
 import SettingsPage from './components/pages/SettingsPage';
-import PlaceholderPage from './components/pages/PlaceholderPage';
+import WorkspacePage from './components/pages/WorkspacePage';
 import { C, FONT } from './styles/theme';
 
 // Page registry — maps nav id → component
 const PAGES = {
   'overview':        (props) => <OverviewPage {...props} />,
-  'network-events':  () => <PlaceholderPage icon="〰"  title="Network Events"       description="Full paged network event browser with time-range filters. Coming in Task 2." />,
-  'threat-analytics':() => <PlaceholderPage icon="📊" title="Threat Analytics"      description="Attack-category breakdown charts from UNSW-NB15 dataset labels. Coming in Task 2." />,
-  'alerts':          () => <PlaceholderPage icon="🔔" title="Alerts"                description="Full alert management with FSM transitions, assignment, and evidence. Coming in Task 2." />,
-  'db-health':       () => <PlaceholderPage icon="💓" title="Database Health"       description="pg_stat_statements query stats, connection pool, and table sizes. Coming in Task 2." />,
-  'query-perf':      () => <PlaceholderPage icon="⚡" title="Query Performance"     description="Slow queries, index usage, and partition pruning demonstration. Coming in Task 2." />,
-  'etl':             () => <PlaceholderPage icon="↯"  title="Data Ingestion (ETL)"  description="Batch registry, ingest status, row counts, and rejected rows. Coming in Task 2." />,
-  'audit':           () => <PlaceholderPage icon="🔗" title="Audit Integrity"       description="SHA-256 hash chain verification. Admin-only view. Coming in Task 2." />,
-  'rbac':            () => <PlaceholderPage icon="👥" title="Access Control (RBAC)" description="Users, roles, and RLS policy demonstration. Coming in Task 2." />,
-  'recovery':        () => <PlaceholderPage icon="🔄" title="Recovery & Backup"     description="pg_dump / pg_restore scripts and PITR configuration. Coming in Task 2." />,
+  'network-events':  (props) => <WorkspacePage {...props} page="network-events" />,
+  'threat-analytics':(props) => <WorkspacePage {...props} page="threat-analytics" />,
+  'alerts':          (props) => <WorkspacePage {...props} page="alerts" />,
+  'db-health':       (props) => <WorkspacePage {...props} page="db-health" />,
+  'query-perf':      (props) => <WorkspacePage {...props} page="query-perf" />,
+  'etl':             (props) => <WorkspacePage {...props} page="etl" />,
+  'audit':           (props) => <WorkspacePage {...props} page="audit" />,
+  'rbac':            (props) => <WorkspacePage {...props} page="rbac" />,
+  'recovery':        (props) => <WorkspacePage {...props} page="recovery" />,
   'settings':        (props) => <SettingsPage {...props} />,
 };
 

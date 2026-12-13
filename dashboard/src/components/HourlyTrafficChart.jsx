@@ -1,11 +1,8 @@
-import { useMemo } from 'react';
 import {
   Chart as ChartJS, CategoryScale, LinearScale, PointElement,
   LineElement, Title, Tooltip, Legend, Filler,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
-import { fetchHourlyStats } from '../api/client';
-import { useApi } from '../hooks/useApi';
 import { C, FONT, SHADOW } from '../styles/theme';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler);
@@ -15,16 +12,7 @@ function formatHour(iso) {
   return d.toLocaleString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function HourlyTrafficChart({ hoursBack = 24 }) {
-  const from = useMemo(
-    () => new Date(Date.now() - hoursBack * 3600 * 1000).toISOString(),
-    [hoursBack],
-  );
-
-  const { data, loading, error, refetch } = useApi(
-    () => fetchHourlyStats({ from }),
-    [from],
-  );
+export default function HourlyTrafficChart({ data, loading, error, refetch }) {
 
   if (loading) return <Placeholder label="Loading traffic data…" />;
   if (error)   return <Placeholder label={`Error: ${error}`} isError />;
@@ -32,8 +20,7 @@ export default function HourlyTrafficChart({ hoursBack = 24 }) {
 
   // Aggregate total flows per hour
   const totalMap = new Map();
-  // Simulate suspicious (attacks) traffic — rows with non-Normal label
-  // For now show 20–30% of total as "suspicious" for the dual-line effect
+  // Dataset labels are evaluation data, never a detection signal.
   const suspMap = new Map();
 
   for (const row of data) {
@@ -64,7 +51,7 @@ export default function HourlyTrafficChart({ hoursBack = 24 }) {
         tension: 0.4,
       },
       {
-        label: 'Suspicious Traffic',
+        label: 'Dataset labeled flows (evaluation only)',
         data: suspicious,
         borderColor: C.chartBlue,
         backgroundColor: 'rgba(26,115,232,0.06)',
@@ -124,7 +111,7 @@ export default function HourlyTrafficChart({ hoursBack = 24 }) {
     <div style={styles.card}>
       <div style={styles.header}>
         <div>
-          <div style={styles.title}>Network Traffic Trend</div>
+          <div style={styles.title}>Network Traffic Trend · evaluation labels</div>
         </div>
         <button style={styles.refreshBtn} onClick={refetch}>↻ Refresh</button>
       </div>

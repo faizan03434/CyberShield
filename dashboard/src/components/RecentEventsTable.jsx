@@ -1,46 +1,6 @@
-import { useMemo } from 'react';
 import { fetchEvents } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { C, FONT, SHADOW } from '../styles/theme';
-
-// Map attack_category → event name shown in table
-function getEventName(ev) {
-  const cat = (ev.attackCategory ?? ev.datasetLabel ?? '').toLowerCase();
-  if (cat.includes('dos'))            return 'DoS Attempt';
-  if (cat.includes('exploit'))        return 'Exploit Attempt';
-  if (cat.includes('fuzz'))           return 'Fuzzing Attack';
-  if (cat.includes('recon'))          return 'Reconnaissance';
-  if (cat.includes('backdoor'))       return 'Backdoor Activity';
-  if (cat.includes('shellcode'))      return 'Shellcode Injection';
-  if (cat.includes('worm'))           return 'Worm Activity';
-  if (cat.includes('generic'))        return 'Generic Attack';
-  if (cat.includes('analysis'))       return 'Traffic Analysis';
-  const dstPort = ev.dstPort;
-  if (dstPort === 22)   return 'Brute Force Login';
-  if (dstPort === 3389) return 'RDP Attack';
-  if (dstPort === 445)  return 'SMB Scan';
-  if (dstPort === 53)   return 'DNS Query';
-  if (dstPort === 80 || dstPort === 443) return 'HTTP Request';
-  return 'Network Flow';
-}
-
-function getSeverity(ev) {
-  const cat = (ev.attackCategory ?? ev.datasetLabel ?? '').toLowerCase();
-  if (cat.includes('shellcode') || cat.includes('backdoor') || cat.includes('exploit'))
-    return { label: 'Critical', color: C.critical, bg: C.criticalBg };
-  if (cat.includes('dos') || cat.includes('worm'))
-    return { label: 'High', color: C.high, bg: C.highBg };
-  if (cat.includes('fuzz') || cat.includes('generic') || cat.includes('recon'))
-    return { label: 'Medium', color: C.medium, bg: C.mediumBg };
-  return { label: 'Low', color: C.low, bg: C.lowBg };
-}
-
-function getIcon(sev) {
-  if (sev === 'Critical') return { icon: '⚠', color: C.critical };
-  if (sev === 'High')     return { icon: '⚠', color: C.high };
-  if (sev === 'Medium')   return { icon: 'ℹ', color: C.medium };
-  return { icon: 'ℹ', color: C.low };
-}
 
 function formatTime(iso) {
   if (!iso) return '—';
@@ -52,10 +12,7 @@ function formatTime(iso) {
   } catch { return iso; }
 }
 
-export default function RecentEventsTable({ onViewAll }) {
-  const from = useMemo(
-    () => new Date(Date.now() - 24 * 3600 * 1000).toISOString(), [],
-  );
+export default function RecentEventsTable({ onViewAll, from, emptyMessage = 'No events match this time range.' }) {
 
   const { data, loading, error, refetch } = useApi(
     () => fetchEvents({ from, pageSize: 10 }),
@@ -69,10 +26,6 @@ export default function RecentEventsTable({ onViewAll }) {
       <div style={styles.header}>
         <div style={styles.title}>📋 Recent Security Events</div>
         <div style={styles.headerRight}>
-          <div style={styles.searchBox}>
-            <span style={styles.searchIcon}>🔍</span>
-            <input style={styles.searchInput} placeholder="Search events..." readOnly />
-          </div>
           <button style={styles.viewAllBtn} onClick={onViewAll}>
             View All Events →
           </button>
@@ -84,30 +37,22 @@ export default function RecentEventsTable({ onViewAll }) {
       ) : error ? (
         <div style={{ ...styles.placeholder, color: C.critical }}>{error}</div>
       ) : events.length === 0 ? (
-        <div style={styles.placeholder}>No events in the last 24 hours.</div>
+        <div style={styles.placeholder}>{emptyMessage}</div>
       ) : (
         <div style={styles.tableWrap}>
           <table style={styles.table}>
             <thead>
               <tr>
-                {['', 'Time', 'Event', 'Source IP', 'Destination IP', 'Protocol', 'Severity', 'Status'].map(h => (
+                {['Time', 'Source IP', 'Destination IP', 'Protocol', 'Bytes', 'Dataset category (evaluation)'].map(h => (
                   <th key={h} style={styles.th}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {events.map((ev, i) => {
-                const sev   = getSeverity(ev);
-                const ico   = getIcon(sev.label);
-                const name  = getEventName(ev);
-                const isAttack = sev.label !== 'Low';
                 return (
                   <tr key={ev.eventId ?? i} style={i % 2 === 0 ? styles.trEven : {}}>
-                    <td style={styles.td}>
-                      <span style={{ color: ico.color }}>{ico.icon}</span>
-                    </td>
                     <td style={styles.tdMono}>{formatTime(ev.eventTime)}</td>
-                    <td style={styles.tdBold}>{name}</td>
                     <td style={styles.tdMono}>{ev.srcIp ?? '—'}</td>
                     <td style={styles.tdMono}>{ev.dstIp ?? '—'}</td>
                     <td style={styles.td}>
@@ -115,17 +60,8 @@ export default function RecentEventsTable({ onViewAll }) {
                         {(ev.protocol ?? '—').toUpperCase()}
                       </span>
                     </td>
-                    <td style={styles.td}>
-                      <span style={{ ...styles.sevBadge, color: sev.color, background: sev.bg }}>
-                        {sev.label}
-                      </span>
-                    </td>
-                    <td style={styles.td}>
-                      <span style={isAttack ? styles.statusBlocked : styles.statusLogged}>
-                        <span style={isAttack ? styles.dotRed : styles.dotGreen} />
-                        {isAttack ? 'Blocked' : 'Logged'}
-                      </span>
-                    </td>
+                    <td style={styles.tdMono}>{Number(ev.totalBytes ?? 0).toLocaleString()}</td>
+                    <td style={styles.td}>{ev.attackCategory ?? ev.datasetLabel ?? 'Uncategorized'}</td>
                   </tr>
                 );
               })}

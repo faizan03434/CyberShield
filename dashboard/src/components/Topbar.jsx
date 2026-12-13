@@ -1,9 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import NotificationPanel from './NotificationPanel';
+import { fetchAlerts } from '../api/client';
 import { C, FONT, SHADOW } from '../styles/theme';
 
 export default function Topbar({ user, onLogout, onNavigate }) {
   const [showNotif, setShowNotif] = useState(false);
+  const [openAlerts, setOpenAlerts] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => fetchAlerts({ status: 'OPEN' }).then(rows => { if (alive) setOpenAlerts(rows.length); }).catch(() => { if (alive) setOpenAlerts(0); });
+    refresh(); const timer = setInterval(refresh, 30000);
+    return () => { alive = false; clearInterval(timer); };
+  }, []);
 
   const initials = user?.username
     ? user.username.slice(0, 2).toUpperCase()
@@ -47,7 +55,7 @@ export default function Topbar({ user, onLogout, onNavigate }) {
             onClick={() => setShowNotif(p => !p)}
           >
             <span>🔔</span>
-            <span style={styles.notifBadge}>3</span>
+            {openAlerts > 0 && <span style={styles.notifBadge}>{openAlerts > 99 ? '99+' : openAlerts}</span>}
           </button>
 
           {/* Notification dropdown panel */}

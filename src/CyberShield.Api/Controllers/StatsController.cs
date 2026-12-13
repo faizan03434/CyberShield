@@ -27,9 +27,10 @@ public sealed class StatsController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<HourlyTraffic>>> GetHourly(
         [FromQuery] DateTimeOffset? from = null,
         [FromQuery] DateTimeOffset? to   = null,
+        [FromQuery] bool all = false,
         CancellationToken           ct   = default)
     {
-        var rows = await _svc.GetHourlyTrafficAsync(from, to, ct);
+        var rows = await _svc.GetHourlyTrafficAsync(from, to, all, ct);
         return Ok(rows);
     }
 
