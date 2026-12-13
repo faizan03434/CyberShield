@@ -12,7 +12,7 @@ function formatTime(iso) {
   } catch { return iso; }
 }
 
-export default function RecentEventsTable({ onViewAll, from }) {
+export default function RecentEventsTable({ onViewAll, from, emptyMessage = 'No events match this time range.' }) {
 
   const { data, loading, error, refetch } = useApi(
     () => fetchEvents({ from, pageSize: 10 }),
@@ -37,7 +37,7 @@ export default function RecentEventsTable({ onViewAll, from }) {
       ) : error ? (
         <div style={{ ...styles.placeholder, color: C.critical }}>{error}</div>
       ) : events.length === 0 ? (
-        <div style={styles.placeholder}>No events in the last 24 hours.</div>
+        <div style={styles.placeholder}>{emptyMessage}</div>
       ) : (
         <div style={styles.tableWrap}>
           <table style={styles.table}>

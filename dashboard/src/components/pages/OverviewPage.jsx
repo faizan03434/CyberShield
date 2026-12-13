@@ -13,10 +13,10 @@ const SPARK_DOWN = [12,10,11,9,8,7,9,6,8,5,7,4];
 
 export default function OverviewPage({ onNavigate }) {
   const [period, setPeriod] = useState('24h');
-  const hours = { '24h': 24, week: 168, month: 720 }[period];
+  const hours = { '24h': 24, week: 168, month: 720, all: null }[period];
   const { data: alerts } = useApi(() => fetchAlerts());
-  const range = useMemo(() => ({ from: new Date(Date.now() - hours*3600*1000).toISOString(), to: new Date().toISOString() }), [hours]);
-  const { data: hourly, loading: statsLoading } = useApi(() => fetchHourlyStats(range), [range]);
+  const range = useMemo(() => hours == null ? { all: true } : ({ from: new Date(Date.now() - hours*3600*1000).toISOString(), to: new Date().toISOString() }), [hours]);
+  const { data: hourly, loading: statsLoading, error: statsError, refetch: refreshStats } = useApi(() => fetchHourlyStats(range), [range]);
 
   const alertList    = alerts ?? [];
   const totalEvents  = hourly
@@ -34,7 +34,7 @@ export default function OverviewPage({ onNavigate }) {
           <p style={styles.sub}>Security operations and advanced database intelligence at a glance.</p>
         </div>
         <select aria-label="Overview time range" style={styles.timeRange} value={period} onChange={e=>setPeriod(e.target.value)}>
-          <option value="24h">Last 24 Hours</option><option value="week">Last Week</option><option value="month">Last Month</option>
+          <option value="24h">Last 24 Hours</option><option value="week">Last Week</option><option value="month">Last Month</option><option value="all">All Data</option>
         </select>
       </div>
 
@@ -72,7 +72,7 @@ export default function OverviewPage({ onNavigate }) {
       {/* Chart row */}
       <div style={styles.chartRow}>
         <div style={{ flex: 2, minWidth: 0 }}>
-          <HourlyTrafficChart hoursBack={hours} />
+          <HourlyTrafficChart data={hourly} loading={statsLoading} error={statsError} refetch={refreshStats} />
         </div>
         <div style={{ flex: 1, minWidth: 260 }}>
           <AlertsDonut />
@@ -80,7 +80,8 @@ export default function OverviewPage({ onNavigate }) {
       </div>
 
       {/* Recent events table */}
-      <RecentEventsTable from={range.from} onViewAll={() => onNavigate('network-events')} />
+      {totalEvents === 0 && !statsLoading && <p style={styles.emptyRange}>No traffic in this time range. Try Last Week, Last Month or All Data.</p>}
+      <RecentEventsTable from={range.from} emptyMessage={period==='24h'?'No events in the last 24 hours.':period==='week'?'No events in the last week.':period==='month'?'No events in the last month.':'No stored events are available.'} onViewAll={() => onNavigate('network-events')} />
 
       {/* Disclaimer */}
       <p style={styles.disclaimer}>
@@ -142,4 +143,5 @@ const styles = {
     paddingTop: 12,
     marginTop: 4,
   },
+  emptyRange: { margin: '-10px 0', color: C.textMuted, fontSize: '0.78rem' },
 };

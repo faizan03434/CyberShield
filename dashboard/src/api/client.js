@@ -117,10 +117,11 @@ export function patchAlertStatus(id, newStatus, note = null) {
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
-export function fetchHourlyStats({ from, to } = {}) {
+export function fetchHourlyStats({ from, to, all } = {}) {
   const params = new URLSearchParams();
   if (from) params.set('from', from);
   if (to)   params.set('to', to);
+  if (all) params.set('all', 'true');
   return request(`/stats/hourly?${params}`);
 }
 
