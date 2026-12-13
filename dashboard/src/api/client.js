@@ -94,10 +94,11 @@ export function isLoggedIn() {
 }
 
 // ── Events ────────────────────────────────────────────────────────────────────
-export function fetchEvents({ from, to, page = 1, pageSize = 50 } = {}) {
+export function fetchEvents({ from, to, page = 1, pageSize = 50, search } = {}) {
   const params = new URLSearchParams({ page, pageSize });
   if (from) params.set('from', from);
   if (to)   params.set('to', to);
+  if (search) params.set('search', search);
   return request(`/events?${params}`);
 }
 
@@ -131,6 +132,9 @@ export function fetchRefreshStatus() {
 export function fetchAuditVerify() {
   return request('/audit/verify');
 }
+
+export function fetchWorkspaceSummary() { return request('/workspace/summary'); }
+export function fetchEvaluationLabels() { return request('/workspace/evaluation-labels'); }
 
 // ── Health ────────────────────────────────────────────────────────────────────
 // No auth header needed; falls back to raw fetch so a 503 still returns JSON.

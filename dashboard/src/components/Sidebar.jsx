@@ -1,4 +1,6 @@
 import { C, FONT } from '../styles/theme';
+import { useApi } from '../hooks/useApi';
+import { fetchWorkspaceSummary } from '../api/client';
 
 const NAV = [
   {
@@ -44,6 +46,8 @@ const NAV = [
 ];
 
 export default function Sidebar({ activePage, onNavigate, systemStatus }) {
+  const { data } = useApi(fetchWorkspaceSummary, []);
+  const latestBatch = data?.batches?.[0];
   return (
     <aside style={styles.sidebar}>
       {/* Logo */}
@@ -88,9 +92,9 @@ export default function Sidebar({ activePage, onNavigate, systemStatus }) {
 
       {/* System Status Footer */}
       <div style={styles.statusFooter}>
-        <StatusDot label="PostgreSQL 16" status="Online"  color={C.online} />
-        <StatusDot label="ETL Pipeline"  status="Running" color={C.running} />
-        <StatusDot label="System Health" status="Healthy" color={C.healthy} />
+        <StatusDot label="PostgreSQL" status={data ? `${data.serverVersion} online` : 'Checking…'} color={data ? C.online : C.running} />
+        <StatusDot label="Latest ETL batch" status={latestBatch ? `#${latestBatch.batchId} ${latestBatch.status}` : 'Checking…'} color={latestBatch?.status === 'DONE' ? C.healthy : C.running} />
+        <StatusDot label="WAL archive" status={data?.archiveMode ?? 'Checking…'} color={data?.archiveMode === 'on' ? C.healthy : C.textMuted} />
         <div style={styles.version}>CyberShield v1.0</div>
       </div>
     </aside>

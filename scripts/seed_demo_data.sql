@@ -1,6 +1,6 @@
 -- =============================================================================
 -- seed_demo_data.sql  — v2 (column list fixed)
--- Realistic demo data: detection rules + network events + alerts
+-- Realistic demo data: illustrative rules + network events + workflow alerts
 -- Based on UNSW-NB15 actual attack patterns (DoS, Exploits, Backdoors)
 -- Run from workspace root:
 --   psql -h localhost -U postgres -d cybershield -f scripts/seed_demo_data.sql
@@ -186,7 +186,7 @@ SELECT
   END,
   now() - '3 hours'::INTERVAL,
   now() - '1 hour'::INTERVAL,
-  'DETECTED: ' || rule_name || ' — evaluation label triggered'
+  'DEMO WORKFLOW RECORD: ' || rule_name || ' — rule evaluation is not wired to live events'
 FROM cs.detection_rule
 WHERE is_active = true;
 

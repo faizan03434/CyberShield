@@ -14,6 +14,7 @@ public sealed class Alert
     public DateTimeOffset? AcknowledgedAt { get; init; }
     public DateTimeOffset? ClosedAt { get; init; }
     public string? ResolutionNote { get; init; }
+    public long EvidenceCount { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
 }

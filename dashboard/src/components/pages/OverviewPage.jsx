@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import KpiCard from '../KpiCard';
 import HourlyTrafficChart from '../HourlyTrafficChart';
 import AlertsDonut from '../AlertsDonut';
@@ -12,14 +12,16 @@ const SPARK_UP   = [3,5,4,7,6,8,7,9,8,11,10,12];
 const SPARK_DOWN = [12,10,11,9,8,7,9,6,8,5,7,4];
 
 export default function OverviewPage({ onNavigate }) {
+  const [period, setPeriod] = useState('24h');
+  const hours = { '24h': 24, week: 168, month: 720 }[period];
   const { data: alerts } = useApi(() => fetchAlerts());
-  const from = useMemo(() => new Date(Date.now() - 24*3600*1000).toISOString(), []);
-  const { data: hourly } = useApi(() => fetchHourlyStats({ from }), [from]);
+  const range = useMemo(() => ({ from: new Date(Date.now() - hours*3600*1000).toISOString(), to: new Date().toISOString() }), [hours]);
+  const { data: hourly, loading: statsLoading } = useApi(() => fetchHourlyStats(range), [range]);
 
   const alertList    = alerts ?? [];
   const totalEvents  = hourly
     ? hourly.reduce((s, r) => s + Number(r.flowCount ?? 0), 0)
-    : 2540044; // show dataset size as placeholder
+    : 0;
 
   const activeAlerts = alertList.filter(a => a.status === 'OPEN').length;
 
@@ -31,57 +33,46 @@ export default function OverviewPage({ onNavigate }) {
           <h1 style={styles.h1}>System Overview</h1>
           <p style={styles.sub}>Security operations and advanced database intelligence at a glance.</p>
         </div>
-        <div style={styles.timeRange}>
-          📅 Last 24 Hours &nbsp;▾
-        </div>
+        <select aria-label="Overview time range" style={styles.timeRange} value={period} onChange={e=>setPeriod(e.target.value)}>
+          <option value="24h">Last 24 Hours</option><option value="week">Last Week</option><option value="month">Last Month</option>
+        </select>
       </div>
 
       {/* KPI row */}
       <div style={styles.kpiRow}>
         <KpiCard
           title="Total Events"
-          value={totalEvents.toLocaleString()}
-          change="12.6%"
-          changeDir="up"
+          value={statsLoading ? '…' : totalEvents.toLocaleString()}
           icon="🗄"
           iconBg={C.tealLight}
-          sparkData={SPARK_UP}
-          sparkColor={C.teal}
+          sparkData={[]}
         />
         <KpiCard
           title="Active Alerts"
           value={activeAlerts.toString()}
-          change="8.5%"
-          changeDir="up"
           icon="🔔"
           iconBg={C.criticalBg}
-          sparkData={SPARK_UP}
-          sparkColor={C.critical}
+          sparkData={[]}
         />
         <KpiCard
           title="Query Latency (P95)"
-          value="42 ms"
-          change="31.4%"
-          changeDir="down"
+          value="Not measured"
           icon="⚡"
           iconBg={C.blueLight}
-          sparkData={SPARK_DOWN}
-          sparkColor={C.blue}
+          sparkData={[]}
         />
         <KpiCard
           title="Audit Integrity"
-          value="Verified"
-          icon="✓"
+          value="Admin check"
+          icon="🔒"
           iconBg={C.lowBg}
-          verified
-          verifiedText="Hash chain valid"
         />
       </div>
 
       {/* Chart row */}
       <div style={styles.chartRow}>
         <div style={{ flex: 2, minWidth: 0 }}>
-          <HourlyTrafficChart hoursBack={24} />
+          <HourlyTrafficChart hoursBack={hours} />
         </div>
         <div style={{ flex: 1, minWidth: 260 }}>
           <AlertsDonut />
@@ -89,7 +80,7 @@ export default function OverviewPage({ onNavigate }) {
       </div>
 
       {/* Recent events table */}
-      <RecentEventsTable onViewAll={() => onNavigate('network-events')} />
+      <RecentEventsTable from={range.from} onViewAll={() => onNavigate('network-events')} />
 
       {/* Disclaimer */}
       <p style={styles.disclaimer}>

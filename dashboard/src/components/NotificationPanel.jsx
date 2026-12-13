@@ -1,7 +1,7 @@
 /**
  * NotificationPanel.jsx
  * Dropdown panel that appears when the bell icon is clicked.
- * Shows threat alerts pulled from GET /api/alerts + static system notifications.
+ * Shows current open alerts pulled from GET /api/alerts.
  * Closes when user clicks outside (via onClose callback).
  */
 import { useEffect, useRef } from 'react';
@@ -17,43 +17,6 @@ const SEV = {
   2: { color: C.low,      bg: C.lowBg,      icon: '🟢', label: 'Low'      },
   1: { color: C.low,      bg: C.lowBg,      icon: '🟢', label: 'Info'     },
 };
-
-// Static system notifications always shown at top
-const SYSTEM_NOTIFS = [
-  {
-    id: 'sys-1',
-    type: 'system',
-    icon: '🗄',
-    title: 'PostgreSQL 16 — Healthy',
-    message: 'All partitions responding. Query P95 latency: 42ms.',
-    time: 'Just now',
-    color: C.low,
-    bg: C.lowBg,
-    unread: false,
-  },
-  {
-    id: 'sys-2',
-    type: 'system',
-    icon: '🔗',
-    title: 'Audit Chain — Verified',
-    message: 'SHA-256 hash chain intact. No tampering detected.',
-    time: '2 min ago',
-    color: C.low,
-    bg: C.lowBg,
-    unread: false,
-  },
-  {
-    id: 'sys-3',
-    type: 'system',
-    icon: '↯',
-    title: 'ETL Pipeline — Running',
-    message: 'Batch #12 in progress. 450,000 rows loaded so far.',
-    time: '5 min ago',
-    color: C.blue,
-    bg: C.blueLight,
-    unread: true,
-  },
-];
 
 function timeAgo(isoString) {
   if (!isoString) return '';
@@ -80,7 +43,7 @@ export default function NotificationPanel({ onClose, onNavigate }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [onClose]);
 
-  const unreadCount = alerts.length + SYSTEM_NOTIFS.filter(n => n.unread).length;
+  const unreadCount = alerts.length;
 
   return (
     <div ref={panelRef} style={styles.panel}>
@@ -92,27 +55,11 @@ export default function NotificationPanel({ onClose, onNavigate }) {
             <span style={styles.unreadBadge}>{unreadCount} new</span>
           )}
         </div>
-        <button style={styles.markAllBtn}>Mark all read</button>
+        <button style={styles.markAllBtn} onClick={() => { onNavigate('alerts'); onClose(); }}>Manage alerts</button>
       </div>
 
       {/* Scrollable content */}
       <div style={styles.scroll}>
-
-        {/* System notifications */}
-        <div style={styles.sectionLabel}>System Status</div>
-        {SYSTEM_NOTIFS.map(n => (
-          <div key={n.id} style={{ ...styles.item, background: n.unread ? '#F8FFFE' : '#fff' }}>
-            <div style={{ ...styles.itemIcon, background: n.bg, color: n.color }}>
-              {n.icon}
-            </div>
-            <div style={styles.itemBody}>
-              <div style={styles.itemTitle}>{n.title}</div>
-              <div style={styles.itemMsg}>{n.message}</div>
-              <div style={styles.itemTime}>{n.time}</div>
-            </div>
-            {n.unread && <span style={styles.unreadDot} />}
-          </div>
-        ))}
 
         {/* Threat alerts */}
         <div style={styles.sectionLabel}>

@@ -95,15 +95,16 @@ def load_file(
     conn = psycopg2.connect(db.dsn)
     conn.autocommit = False
 
+    batch_id: Optional[int] = None
+    total_rows_attempted = 0
+    total_loaded = 0
+    total_skipped = 0
+    total_rejected = 0
+    chunk_index = 0
+
     try:
         batch_id = _create_batch(conn, dataset_cfg.name, str(csv_path), file_hash)
         logger.info("Batch created: batch_id=%d", batch_id)
-
-        total_rows_attempted = 0
-        total_loaded = 0
-        total_skipped = 0
-        total_rejected = 0
-        chunk_index = 0
 
         for chunk_df, chunk_offset in _read_chunks(csv_path, dataset_cfg, settings, limit):
             chunk_rows = len(chunk_df)
@@ -124,8 +125,13 @@ def load_file(
 
             clean = result.clean.copy()
 
-            # Assign row_ids: 0-based index within the source file.
-            row_ids = list(range(chunk_offset, chunk_offset + len(clean)))
+            # Preserve source positions when validation rejects rows.
+            rejected_indexes = set(result.rejected.index)
+            row_ids = [
+                source_idx
+                for source_idx in range(chunk_offset, chunk_offset + chunk_rows)
+                if source_idx not in rejected_indexes
+            ]
 
             # -- Stage → registry → target, all in one transaction per chunk --
             with conn:   # savepoint per chunk; roll back only the failing chunk
@@ -163,19 +169,38 @@ def load_file(
         )
         conn.commit()
 
+    except KeyboardInterrupt:
+        logger.warning("Load interrupted by user.")
+        try:
+            conn.rollback()
+            if batch_id is not None:
+                _finalise_batch(
+                    conn=conn,
+                    batch_id=batch_id,
+                    row_count=total_rows_attempted,
+                    loaded_rows=total_loaded,
+                    skipped_rows=total_skipped,
+                    status="FAILED",
+                    error_message="Interrupted by user.",
+                )
+                conn.commit()
+        except Exception:
+            logger.exception("Could not finalise interrupted load batch.")
+        raise
     except Exception as exc:
         logger.exception("Load failed: %s", exc)
         try:
-            _finalise_batch(
-                conn=conn,
-                batch_id=batch_id,  # type: ignore[possibly-undefined]
-                row_count=total_rows_attempted,  # type: ignore
-                loaded_rows=total_loaded,  # type: ignore
-                skipped_rows=total_skipped,  # type: ignore
-                status="FAILED",
-                error_message=str(exc)[:500],
-            )
-            conn.commit()
+            if batch_id is not None:
+                _finalise_batch(
+                    conn=conn,
+                    batch_id=batch_id,
+                    row_count=total_rows_attempted,
+                    loaded_rows=total_loaded,
+                    skipped_rows=total_skipped,
+                    status="FAILED",
+                    error_message=str(exc)[:500],
+                )
+                conn.commit()
         except Exception:
             pass
         raise
@@ -206,8 +231,8 @@ def reconcile(
     db: Optional[DBSettings] = None,
 ) -> pd.DataFrame:
     """
-    Compare cs.batch counts against cs.ingest_registry for each batch.
-    Returns a DataFrame flagging batches where loaded_rows ≠ registry count.
+    Compare cs.batch.loaded_rows against target events and report registry
+    counts separately as provenance diagnostics.
     """
     db = db or db_settings()
     sql = """
@@ -218,12 +243,22 @@ def reconcile(
             b.status,
             b.loaded_rows       AS batch_loaded,
             b.skipped_rows      AS batch_skipped,
-            COUNT(ir.ingest_id) AS registry_rows,
-            b.loaded_rows - COUNT(ir.ingest_id)::INT AS discrepancy
+            COALESCE(r.registry_rows, 0) AS registry_rows,
+            COALESCE(e.target_rows, 0) AS target_rows,
+            COALESCE(b.loaded_rows, 0) - COALESCE(e.target_rows, 0) AS discrepancy
         FROM cs.batch b
-        LEFT JOIN cs.ingest_registry ir USING (batch_id)
+        LEFT JOIN LATERAL (
+            SELECT COUNT(*) AS registry_rows
+            FROM cs.ingest_registry ir
+            WHERE ir.batch_id = b.batch_id
+        ) r ON TRUE
+        LEFT JOIN LATERAL (
+            SELECT COUNT(*) AS target_rows
+            FROM cs.network_event ne
+            WHERE ne.batch_id = b.batch_id
+               OR (b.source_file = 'synthetic_seed' AND ne.batch_id IS NULL)
+        ) e ON TRUE
         {where}
-        GROUP BY b.batch_id
         ORDER BY b.batch_id DESC
     """
     where = "WHERE b.dataset_name = %(dataset)s" if dataset else ""
@@ -237,7 +272,7 @@ def reconcile(
 
     flagged = df[df["discrepancy"].abs() > 0]
     if flagged.empty:
-        logger.info("Reconcile: all batches match registry counts.")
+        logger.info("Reconcile: all loaded counts match target event counts.")
     else:
         logger.warning("Reconcile: %d batch(es) have discrepancies.", len(flagged))
     return df
@@ -323,18 +358,16 @@ def _load_chunk(
     new_ingest_ids, skipped = _insert_registry(
         conn, dataset, source_file, row_ids, batch_id
     )
-    loaded_candidate = len(new_ingest_ids)
-
-    if not new_ingest_ids:
-        logger.debug("All %d rows in chunk already in registry — skipped.", len(row_ids))
-        return 0, skipped
+    # Keep going even when every source row is already registered; an earlier
+    # interrupted run may have committed registry rows without target events.
 
     # 4. Insert from stage into network_event using new ingest_ids as the gate.
     inserted = _insert_network_events(
-        conn, stage_table, batch_id, dataset, source_file, row_ids, new_ingest_ids
+        conn, stage_table, batch_id, dataset, source_file, row_ids,
+        list(df.columns),
     )
 
-    return inserted, skipped
+    return inserted, max(0, len(row_ids) - inserted)
 
 
 def _ensure_stage_table(
@@ -362,9 +395,9 @@ def _ensure_stage_table(
     col_defs_sql = ", ".join(col_defs)
 
     with conn.cursor() as cur:
-        # stage_table may already exist from a prior chunk in the same session.
-        cur.execute(f"TRUNCATE TABLE IF EXISTS {stage_table}")
-        # Create only if it does not exist yet.
+        # A TEMP table cannot be schema-qualified when referenced here, and
+        # PostgreSQL has no `TRUNCATE TABLE IF EXISTS` form. Rows are cleared
+        # at each chunk commit by ON COMMIT DELETE ROWS below.
         cur.execute(
             f"""
             CREATE TEMP TABLE IF NOT EXISTS {stage_table.split('.')[-1]} (
@@ -419,21 +452,22 @@ def _insert_registry(
     """
     records = [(dataset, source_file, rid, batch_id) for rid in row_ids]
 
+    new_ingest_ids: List[int] = []
+    page_size = 5000
     with conn.cursor() as cur:
-        psycopg2.extras.execute_values(
-            cur,
-            """
-            INSERT INTO cs.ingest_registry (dataset, source_file, row_id, batch_id)
-            VALUES %s
-            ON CONFLICT (dataset, source_file, row_id) DO NOTHING
-            RETURNING ingest_id, row_id
-            """,
-            records,
-            page_size=5000,
-        )
-        returned = cur.fetchall()
-
-    new_ingest_ids = [row[0] for row in returned]
+        for start in range(0, len(records), page_size):
+            psycopg2.extras.execute_values(
+                cur,
+                """
+                INSERT INTO cs.ingest_registry (dataset, source_file, row_id, batch_id)
+                VALUES %s
+                ON CONFLICT (dataset, source_file, row_id) DO NOTHING
+                RETURNING ingest_id, row_id
+                """,
+                records[start:start + page_size],
+                page_size=page_size,
+            )
+            new_ingest_ids.extend(row[0] for row in cur.fetchall())
     skipped = len(row_ids) - len(new_ingest_ids)
     return new_ingest_ids, skipped
 
@@ -445,34 +479,17 @@ def _insert_network_events(
     dataset: str,
     source_file: str,
     row_ids: List[int],
-    new_ingest_ids: List[int],
+    stage_columns: List[str],
 ) -> int:
     """
-    INSERT INTO cs.network_event … SELECT from stage, joining on ingest_registry
-    to attach ingest_id.  Only rows whose (dataset, source_file, row_id) is in
-    the freshly created ingest_registry entries are inserted.
+    Insert staged rows with a registry entry that does not yet have a target
+    event, so retries can recover a partial earlier load.
 
     Returns the number of rows actually inserted.
     """
     table_name = stage_table.split(".")[-1]
 
-    # We need the mapping row_id → ingest_id from the registry for this batch.
-    # Fetch it once to build the ingest_id list aligned with stage rows.
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT row_id, ingest_id
-            FROM   cs.ingest_registry
-            WHERE  batch_id    = %s
-            AND    dataset     = %s
-            AND    source_file = %s
-            AND    ingest_id   = ANY(%s)
-            """,
-            (batch_id, dataset, source_file, new_ingest_ids),
-        )
-        mapping = {row[0]: row[1] for row in cur.fetchall()}
-
-    if not mapping:
+    if not row_ids:
         return 0
 
     # Build the INSERT using the stage table joined to the registry mapping.
@@ -480,10 +497,10 @@ def _insert_network_events(
     # Columns inserted: everything in TARGET_COLUMNS except generated ones.
     insert_cols = [
         c for c in sorted(TARGET_COLUMNS)
-        if c not in ("event_id",)   # event_id is DB DEFAULT gen_random_uuid()
+        if c in stage_columns or c in ("batch_id", "ingest_id")
     ]
-    # 'total_bytes' is GENERATED ALWAYS STORED — exclude it.
-    insert_cols = [c for c in insert_cols if c != "total_bytes"]
+    # event_id has a DB default and total_bytes is generated by PostgreSQL.
+    insert_cols = [c for c in insert_cols if c not in ("event_id", "total_bytes")]
 
     # Build the SELECT clause mapping stage columns → target types.
     # batch_id and ingest_id come from parameters, not the stage table.
@@ -517,20 +534,22 @@ def _insert_network_events(
     select_sql = ",\n       ".join(select_parts)
     col_list = ", ".join(insert_cols)
 
-    # Build a VALUES list for the row_id → ingest_id mapping so we can join.
-    mapping_values = ", ".join(f"({rid}, {iid})" for rid, iid in mapping.items())
-
     sql = f"""
         INSERT INTO cs.network_event ({col_list})
         SELECT {select_sql}
         FROM   {table_name} s
-        JOIN   (VALUES {mapping_values}) AS ir(row_id, ingest_id)
-               ON s._row_id = ir.row_id - {min(mapping.keys())}
+        JOIN   cs.ingest_registry ir
+               ON ir.row_id = s._row_id + %s
+              AND ir.dataset = %s
+              AND ir.source_file = %s
+        LEFT JOIN cs.network_event existing
+               ON existing.ingest_id = ir.ingest_id
+        WHERE  existing.ingest_id IS NULL
         ON CONFLICT (event_time, event_id) DO NOTHING
     """
 
     with conn.cursor() as cur:
-        cur.execute(sql)
+        cur.execute(sql, (row_ids[0], dataset, source_file))
         inserted = cur.rowcount
 
     logger.debug("Inserted %d rows into cs.network_event", inserted)
