@@ -91,7 +91,7 @@ WITH DATA;
 
 -- UNIQUE index required for REFRESH CONCURRENTLY.
 CREATE UNIQUE INDEX uix_mv_hourly_traffic_pk
-    ON cs.mv_hourly_traffic (hour_bucket, COALESCE(protocol, ''));
+    ON cs.mv_hourly_traffic (hour_bucket, protocol) NULLS NOT DISTINCT;
 
 -- Supporting analytical indexes.
 CREATE INDEX ix_mv_ht_hour     ON cs.mv_hourly_traffic (hour_bucket DESC);

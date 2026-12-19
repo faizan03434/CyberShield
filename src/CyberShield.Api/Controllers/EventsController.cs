@@ -3,6 +3,7 @@ using CyberShield.Api.Models;
 using CyberShield.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Net;
 
 namespace CyberShield.Api.Controllers;
 
@@ -34,9 +35,15 @@ public sealed class EventsController : ControllerBase
         [FromQuery] DateTimeOffset? to       = null,
         [FromQuery] int             page     = 1,
         [FromQuery] int             pageSize = 100,
+        [FromQuery] string?          search   = null,
         CancellationToken           ct       = default)
     {
-        var result = await _svc.GetEventsAsync(from, to, page, pageSize, ct);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var address = search.Split('/')[0];
+            if (!IPAddress.TryParse(address, out _)) return BadRequest(new { message = "Search must be a valid IPv4 or IPv6 address." });
+        }
+        var result = await _svc.GetEventsAsync(from, to, page, pageSize, search, ct);
         return Ok(result);
     }
 }

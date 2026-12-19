@@ -7,31 +7,26 @@ import StatsBar from './components/StatsBar';
 import DatabaseStatus from './components/DatabaseStatus';
 
 export default function App() {
-  const [user, setUser] = useState(null);
+  const [user,       setUser]       = useState(null);
+  const [activePage, setActivePage] = useState('overview');
 
-  // On mount, restore session if token exists.
+  // Restore session on mount
   useEffect(() => {
     if (isLoggedIn()) {
-      // Decode role from stored token (payload is base64, no verify needed here).
-      try {
-        const payload = JSON.parse(atob(localStorage.getItem('cs_token').split('.')[1]));
-        const roleClaim = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
-                       ?? payload.role
-                       ?? 'viewer';
-        setUser({ username: payload.sub, role: roleClaim });
-      } catch {
-        setUser({ username: 'user', role: 'viewer' });
-      }
+      const token = localStorage.getItem('cs_token');
+      setUser(decodeUser(token));
     }
   }, []);
 
   function handleLogin(data) {
-    setUser({ username: data.role, role: data.role });
+    const token = localStorage.getItem('cs_token');
+    setUser(decodeUser(token));
   }
 
   function handleLogout() {
     logout();
     setUser(null);
+    setActivePage('overview');
   }
 
   if (!user) return <LoginForm onLogin={handleLogin} />;
@@ -57,67 +52,45 @@ export default function App() {
         {/* KPI row */}
         <StatsBar />
 
-        {/* Hourly traffic chart */}
-        <HourlyTrafficChart hoursBack={24} />
+  return (
+    <div style={styles.shell}>
+      {/* Sidebar */}
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+      />
 
-        {/* Alerts table */}
-        <AlertsTable role={user.role} />
+      {/* Main area */}
+      <div style={styles.main}>
+        {/* Top navigation bar */}
+        <Topbar user={user} onLogout={handleLogout} onNavigate={setActivePage} />
 
-        {/* Disclaimer */}
-        <p style={styles.disclaimer}>
-          ⚠ CyberShield is a university prototype for database-systems demonstration.
-          It is <strong>not</strong> a real intrusion-detection system.
-          Dataset labels are used for evaluation only and are never detection inputs.
-        </p>
-      </main>
+        {/* Page content */}
+        <div style={styles.content}>
+          <PageComponent onNavigate={setActivePage} user={user} />
+        </div>
+      </div>
     </div>
   );
 }
 
 const styles = {
-  app: {
-    minHeight: '100vh',
-    background: '#0f172a',
-    color: '#e2e8f0',
-    fontFamily: "'Segoe UI', system-ui, sans-serif",
-  },
-  topbar: {
-    background: '#1e293b',
-    borderBottom: '1px solid #334155',
-    padding: '0.75rem 1.5rem',
+  shell: {
     display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    position: 'sticky',
-    top: 0,
-    zIndex: 10,
-  },
-  brand:     { display: 'flex', flexDirection: 'column' },
-  brandName: { color: '#38bdf8', fontWeight: 700, fontSize: '1.1rem' },
-  brandSub:  { color: '#64748b', fontSize: '0.75rem' },
-  userInfo:  { display: 'flex', alignItems: 'center', gap: 12 },
-  roleTag:   {
-    background: '#0f172a', border: '1px solid #334155',
-    color: '#94a3b8', padding: '0.2rem 0.6rem',
-    borderRadius: 4, fontSize: '0.8rem',
-  },
-  logoutBtn: {
-    background: 'none', border: '1px solid #334155',
-    color: '#94a3b8', padding: '0.3rem 0.75rem',
-    borderRadius: 4, cursor: 'pointer', fontSize: '0.85rem',
+    minHeight: '100vh',
+    background: C.bgPage,
+    fontFamily: FONT,
   },
   main: {
-    maxWidth: 1200,
-    margin: '0 auto',
-    padding: '1.5rem',
+    flex: 1,
+    minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: '1.25rem',
+    overflow: 'hidden',
   },
-  disclaimer: {
-    color: '#475569', fontSize: '0.78rem',
-    borderTop: '1px solid #1e293b',
-    paddingTop: '0.75rem',
-    marginTop: '0.5rem',
+  content: {
+    flex: 1,
+    padding: '24px 28px',
+    overflowY: 'auto',
   },
 };

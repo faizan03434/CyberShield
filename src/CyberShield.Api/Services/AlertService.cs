@@ -22,7 +22,8 @@ public sealed class AlertService
             SELECT a.alert_id, a.rule_id, dr.rule_name, a.severity, a.status::text,
                    a.window_start, a.window_end, a.summary,
                    a.assigned_to, a.acknowledged_at, a.closed_at,
-                   a.resolution_note, a.created_at, a.updated_at
+                   a.resolution_note, a.created_at, a.updated_at,
+                   (SELECT COUNT(*) FROM cs.alert_evidence ae WHERE ae.alert_id=a.alert_id)
             FROM cs.alert a
             JOIN cs.detection_rule dr ON dr.rule_id = a.rule_id
             {where}
@@ -101,5 +102,6 @@ public sealed class AlertService
         ResolutionNote = r.IsDBNull(11) ? null : r.GetString(11),
         CreatedAt      = r.GetFieldValue<DateTimeOffset>(12),
         UpdatedAt      = r.GetFieldValue<DateTimeOffset>(13),
+        EvidenceCount  = r.GetInt64(14),
     };
 }

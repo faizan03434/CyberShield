@@ -69,7 +69,7 @@ GROUP BY
 WITH DATA;
 
 CREATE UNIQUE INDEX IF NOT EXISTS uix_mv_hourly_traffic_pk
-    ON cs.mv_hourly_traffic (hour_bucket, COALESCE(protocol, ''));
+    ON cs.mv_hourly_traffic (hour_bucket, protocol) NULLS NOT DISTINCT;
 
 CREATE INDEX IF NOT EXISTS ix_mv_ht_hour ON cs.mv_hourly_traffic (hour_bucket DESC);
 CREATE INDEX IF NOT EXISTS ix_mv_ht_protocol ON cs.mv_hourly_traffic (protocol, hour_bucket DESC);

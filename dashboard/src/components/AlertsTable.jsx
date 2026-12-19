@@ -24,6 +24,7 @@ const TRANSITIONS = {
 
 export default function AlertsTable({ role = 'viewer' }) {
   const [filterStatus, setFilterStatus] = useState('');
+  const [filterSeverity, setFilterSeverity] = useState('');
   const { data, loading, error, refetch } = useApi(
     () => fetchAlerts({ status: filterStatus || undefined }),
     [filterStatus],
@@ -40,11 +41,12 @@ export default function AlertsTable({ role = 'viewer' }) {
       `Transition alert ${alertId.slice(0, 8)}…\nCurrent: ${currentStatus}\nNew status (${options.join(' / ')}):`,
     );
     if (!newStatus) return;
+    const note = window.prompt('Add a resolution note (optional):');
 
     setTransitioning(alertId);
     setTxError(null);
     try {
-      await patchAlertStatus(alertId, newStatus.toUpperCase().trim());
+      await patchAlertStatus(alertId, newStatus.toUpperCase().trim(), note?.trim() || null);
       refetch();
     } catch (e) {
       setTxError(e.message);
@@ -53,7 +55,7 @@ export default function AlertsTable({ role = 'viewer' }) {
     }
   }
 
-  const alerts = data ?? [];
+  const alerts = (data ?? []).filter(a => !filterSeverity || String(a.severity) === filterSeverity);
   const canEdit = role === 'analyst' || role === 'admin';
 
   return (
@@ -72,6 +74,9 @@ export default function AlertsTable({ role = 'viewer' }) {
             <option value="CLOSED">Closed</option>
             <option value="FALSE_POSITIVE">False Positive</option>
           </select>
+          <select value={filterSeverity} onChange={e=>setFilterSeverity(e.target.value)} style={styles.select} aria-label="Filter by severity">
+            <option value="">All severities</option><option value="5">Critical</option><option value="4">High</option><option value="3">Medium</option><option value="2">Low</option><option value="1">Info</option>
+          </select>
           <button style={styles.refreshBtn} onClick={refetch}>↻</button>
         </div>
       </div>
@@ -89,7 +94,7 @@ export default function AlertsTable({ role = 'viewer' }) {
           <table style={styles.table}>
             <thead>
               <tr>
-                {['ID', 'Rule', 'Severity', 'Status', 'Window Start', 'Summary', canEdit ? 'Action' : null]
+                {['ID', 'Rule', 'Severity', 'Status', 'Evidence', 'Window Start', 'Summary', canEdit ? 'Action' : null]
                   .filter(Boolean)
                   .map(h => <th key={h} style={styles.th}>{h}</th>)}
               </tr>
@@ -111,6 +116,7 @@ export default function AlertsTable({ role = 'viewer' }) {
                       {a.status}
                     </span>
                   </td>
+                  <td style={styles.td}>{a.evidenceCount ?? 0}</td>
                   <td style={styles.td}>{new Date(a.windowStart).toLocaleString()}</td>
                   <td style={{ ...styles.td, maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {a.summary ?? '—'}

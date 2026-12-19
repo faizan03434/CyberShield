@@ -42,8 +42,47 @@ export async function login(username, password) {
     method: 'POST',
     body: JSON.stringify({ username, password }),
   });
+  // If 2FA required, return as-is for the UI to handle
+  if (data.requires2fa) return data;
   localStorage.setItem('cs_token', data.token);
   return data;
+}
+
+export async function login2fa(username, password, otp) {
+  const data = await request('/auth/login/2fa', {
+    method: 'POST',
+    body: JSON.stringify({ username, password, otp }),
+  });
+  localStorage.setItem('cs_token', data.token);
+  return data;
+}
+
+export async function register(username, email, password) {
+  return request('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ username, email, password }),
+  });
+}
+
+export async function forgotPassword(email) {
+  return request('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+}
+
+export async function verifyOtp(email, otp, purpose) {
+  return request('/auth/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ email, otp, purpose }),
+  });
+}
+
+export async function resetPassword(email, token, newPassword) {
+  return request('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify({ email, token, newPassword }),
+  });
 }
 
 export function logout() {
@@ -55,10 +94,11 @@ export function isLoggedIn() {
 }
 
 // ── Events ────────────────────────────────────────────────────────────────────
-export function fetchEvents({ from, to, page = 1, pageSize = 50 } = {}) {
+export function fetchEvents({ from, to, page = 1, pageSize = 50, search } = {}) {
   const params = new URLSearchParams({ page, pageSize });
   if (from) params.set('from', from);
   if (to)   params.set('to', to);
+  if (search) params.set('search', search);
   return request(`/events?${params}`);
 }
 
@@ -77,10 +117,11 @@ export function patchAlertStatus(id, newStatus, note = null) {
 }
 
 // ── Stats ─────────────────────────────────────────────────────────────────────
-export function fetchHourlyStats({ from, to } = {}) {
+export function fetchHourlyStats({ from, to, all } = {}) {
   const params = new URLSearchParams();
   if (from) params.set('from', from);
   if (to)   params.set('to', to);
+  if (all) params.set('all', 'true');
   return request(`/stats/hourly?${params}`);
 }
 
@@ -91,4 +132,19 @@ export function fetchRefreshStatus() {
 // ── Audit ─────────────────────────────────────────────────────────────────────
 export function fetchAuditVerify() {
   return request('/audit/verify');
+}
+
+export function fetchWorkspaceSummary() { return request('/workspace/summary'); }
+export function fetchEvaluationLabels() { return request('/workspace/evaluation-labels'); }
+
+// ── Health ────────────────────────────────────────────────────────────────────
+// No auth header needed; falls back to raw fetch so a 503 still returns JSON.
+export async function fetchDbHealth() {
+  try {
+    const res = await fetch(`${BASE}/health`);
+    const body = await res.json().catch(() => ({ connected: false, message: 'No response' }));
+    return { connected: body.connected ?? false, message: body.message ?? '' };
+  } catch {
+    return { connected: false, message: 'API unreachable' };
+  }
 }
