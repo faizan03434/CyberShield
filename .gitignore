@@ -5,6 +5,8 @@
 
 # Environment secrets
 .env
+appsettings.Development.json
+**/appsettings.Development.json
 src/CyberShield.Api/appsettings.Development.json
 
 # .NET build output
