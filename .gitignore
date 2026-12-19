@@ -15,6 +15,7 @@ obj/
 
 # Node / React
 node_modules/
+dashboard/dist/
 
 # Python
 __pycache__/
