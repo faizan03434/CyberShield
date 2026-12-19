@@ -1,39 +1,16 @@
 import { useState, useEffect } from 'react';
 import { isLoggedIn, logout } from './api/client';
-import { C, FONT } from './styles/theme';
 import LoginForm from './components/LoginForm';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import OverviewPage from './components/pages/OverviewPage';
-import WorkspacePage from './components/pages/WorkspacePage';
-import SettingsPage from './components/pages/SettingsPage';
 import PlaceholderPage from './components/pages/PlaceholderPage';
-
-// ── Decode JWT payload → { username, role } ───────────────────────────────────
-function decodeUser(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
-              ?? payload.role
-              ?? 'viewer';
-    return { username: payload.sub ?? 'user', role };
-  } catch {
-    return { username: 'user', role: 'viewer' };
-  }
-}
-
-// ── Page router ───────────────────────────────────────────────────────────────
-function PageComponent({ activePage, onNavigate, user }) {
-  switch (activePage) {
-    case 'overview':   return <OverviewPage onNavigate={onNavigate} user={user} />;
-    case 'workspace':  return <WorkspacePage />;
-    case 'settings':   return <SettingsPage />;
-    default:           return <PlaceholderPage page={activePage} />;
-  }
-}
+import SettingsPage from './components/pages/SettingsPage';
+import WorkspacePage from './components/pages/WorkspacePage';
+import { C, FONT } from './styles/theme';
 
 export default function App() {
-  const [user,       setUser]       = useState(null);
+  const [user, setUser] = useState(null);
   const [activePage, setActivePage] = useState('overview');
 
   // Restore session on mount
@@ -44,7 +21,7 @@ export default function App() {
     }
   }, []);
 
-  function handleLogin(data) {
+  function handleLogin() {
     const token = localStorage.getItem('cs_token');
     setUser(decodeUser(token));
   }
@@ -55,12 +32,49 @@ export default function App() {
     setActivePage('overview');
   }
 
+  // Helper to decode JWT (simple version)
+  function decodeUser(token) {
+    if (!token) return null;
+    try {
+      const payload = token.split('.')[1];
+      const decoded = JSON.parse(atob(payload));
+      return {
+        username: decoded.sub || decoded.username || 'User',
+        role: decoded.role || 'viewer',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // Show login if not authenticated
   if (!user) return <LoginForm onLogin={handleLogin} />;
+
+  // Page routing logic
+  let PageComponent;
+  switch (activePage) {
+    case 'overview':
+      PageComponent = OverviewPage;
+      break;
+    case 'settings':
+      PageComponent = SettingsPage;
+      break;
+    case 'db-health':
+    case 'query-perf':
+    case 'etl':
+      PageComponent = WorkspacePage;
+      break;
+    default:
+      PageComponent = PlaceholderPage;
+  }
 
   return (
     <div style={styles.shell}>
       {/* Sidebar */}
-      <Sidebar activePage={activePage} onNavigate={setActivePage} />
+      <Sidebar
+        activePage={activePage}
+        onNavigate={setActivePage}
+      />
 
       {/* Main area */}
       <div style={styles.main}>
@@ -69,7 +83,7 @@ export default function App() {
 
         {/* Page content */}
         <div style={styles.content}>
-          <PageComponent activePage={activePage} onNavigate={setActivePage} user={user} />
+          <PageComponent onNavigate={setActivePage} user={user} activePage={activePage} />
         </div>
       </div>
     </div>

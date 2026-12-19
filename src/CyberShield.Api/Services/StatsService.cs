@@ -17,9 +17,10 @@ public sealed class StatsService
     public async Task<IReadOnlyList<HourlyTraffic>> GetHourlyTrafficAsync(
         DateTimeOffset? from,
         DateTimeOffset? to,
+        bool all,
         CancellationToken ct)
     {
-        from ??= DateTimeOffset.UtcNow.AddHours(-24);
+        from ??= all ? DateTimeOffset.MinValue : DateTimeOffset.UtcNow.AddHours(-24);
         to   ??= DateTimeOffset.UtcNow;
 
         const string sql = """

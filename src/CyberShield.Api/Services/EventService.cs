@@ -20,6 +20,7 @@ public sealed class EventService
         DateTimeOffset? to,
         int page,
         int pageSize,
+        string? search,
         CancellationToken ct)
     {
         page = Math.Max(1, page);
@@ -30,6 +31,7 @@ public sealed class EventService
         var conditions = new List<string>();
         if (from.HasValue) conditions.Add("event_time >= @from");
         if (to.HasValue)   conditions.Add("event_time <  @to");
+        if (!string.IsNullOrWhiteSpace(search)) conditions.Add("(src_ip = @search::inet OR dst_ip = @search::inet)");
         string where = conditions.Count > 0
             ? "WHERE " + string.Join(" AND ", conditions)
             : "";
@@ -55,6 +57,7 @@ public sealed class EventService
             countCmd.CommandText = countSql;
             if (from.HasValue) countCmd.Parameters.AddWithValue("from", NpgsqlTypes.NpgsqlDbType.TimestampTz, from.Value.UtcDateTime);
             if (to.HasValue)   countCmd.Parameters.AddWithValue("to",   NpgsqlTypes.NpgsqlDbType.TimestampTz, to.Value.UtcDateTime);
+            if (!string.IsNullOrWhiteSpace(search)) countCmd.Parameters.AddWithValue("search", search.Trim());
             totalCount = (long)(await countCmd.ExecuteScalarAsync(ct))!;
         }
 
@@ -64,6 +67,7 @@ public sealed class EventService
         dataCmd.CommandText = dataSql;
         if (from.HasValue) dataCmd.Parameters.AddWithValue("from",   NpgsqlTypes.NpgsqlDbType.TimestampTz, from.Value.UtcDateTime);
         if (to.HasValue)   dataCmd.Parameters.AddWithValue("to",     NpgsqlTypes.NpgsqlDbType.TimestampTz, to.Value.UtcDateTime);
+        if (!string.IsNullOrWhiteSpace(search)) dataCmd.Parameters.AddWithValue("search", search.Trim());
         dataCmd.Parameters.AddWithValue("limit",  pageSize);
         dataCmd.Parameters.AddWithValue("offset", offset);
 

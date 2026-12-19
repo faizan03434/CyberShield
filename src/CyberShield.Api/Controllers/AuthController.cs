@@ -6,18 +6,19 @@ using Microsoft.AspNetCore.Mvc;
 namespace CyberShield.Api.Controllers;
 
 /// <summary>
-/// Authentication endpoints:
-///   POST /api/auth/login            — step-1 login (returns JWT or requires2fa)
-///   POST /api/auth/login/2fa        — step-2 OTP verify → JWT
-///   POST /api/auth/register         — new user registration
-///   POST /api/auth/forgot-password  — send OTP to email
-///   POST /api/auth/verify-otp       — validate OTP
-///   POST /api/auth/reset-password   — set new password after OTP verify
+/// POST /api/auth/login            — login (bcrypt + demo-password fallback)
+/// POST /api/auth/login/2fa        — 2FA OTP verify → JWT
+/// POST /api/auth/register         — new user registration (bcrypt hashed)
+/// POST /api/auth/forgot-password  — send OTP to registered email
+/// POST /api/auth/verify-otp       — validate OTP
+/// POST /api/auth/reset-password   — set new password after OTP verify
 /// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
+    private const string DemoPassword = "Password1!";
+
     private readonly UserService     _users;
     private readonly JwtTokenService _jwt;
     private readonly OtpService      _otp;
@@ -34,19 +35,21 @@ public sealed class AuthController : ControllerBase
     [HttpPost("login")]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Login([FromBody] LoginDto dto, CancellationToken ct)
+    public async Task<IActionResult> Login(
+        [FromBody] LoginDto dto,
+        CancellationToken ct)
     {
         var user = await _users.FindUserAsync(dto.Username, ct);
         if (user is null || !user.IsActive)
             return Unauthorized(new { message = "Invalid credentials." });
 
-        // BCrypt hash check OR demo-password fallback for seeded users (no hash yet)
+        // BCrypt check OR demo-password fallback for seeded users (no hash yet)
         bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash)
-               || (user.PasswordHash is null && dto.Password == "Password1!");
+               || (user.PasswordHash is null && dto.Password == DemoPassword);
         if (!ok)
             return Unauthorized(new { message = "Invalid credentials." });
 
-        // If user has an email → trigger 2FA OTP
+        // If user has an email → send 2FA OTP
         if (!string.IsNullOrEmpty(user.Email))
         {
             string otp2fa = _otp.Generate("2fa", user.Email);
@@ -77,7 +80,7 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid request." });
 
         bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash)
-               || (user.PasswordHash is null && dto.Password == "Password1!");
+               || (user.PasswordHash is null && dto.Password == DemoPassword);
         if (!ok)
             return Unauthorized(new { message = "Invalid credentials." });
 
@@ -103,7 +106,6 @@ public sealed class AuthController : ControllerBase
     {
         var user = await _users.FindUserByEmailAsync(dto.Email, ct);
 
-        // Always 200 — prevents user enumeration
         if (user is null || !user.IsActive)
             return Ok(new { message = "If that email is registered, an OTP has been sent." });
 
@@ -149,7 +151,6 @@ public sealed class AuthController : ControllerBase
         return Ok(new { message = "Password updated successfully." });
     }
 
-    // ── Helper ────────────────────────────────────────────────────────────────
     private static string Mask(string email)
     {
         int at = email.IndexOf('@');

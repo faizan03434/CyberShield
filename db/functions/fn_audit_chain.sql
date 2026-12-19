@@ -180,7 +180,7 @@ DECLARE
     v_verdict       TEXT;
 BEGIN
     FOR r IN
-        SELECT * FROM cs.audit_log ORDER BY log_id ASC
+        SELECT * FROM cs.audit_log AS current_row ORDER BY current_row.log_id ASC
     LOOP
         -- Recompute the hash using the same logic as the trigger.
         v_input :=
@@ -196,7 +196,7 @@ BEGIN
 
         -- Determine verdict.
         IF r.prev_hash IS NULL AND NOT EXISTS (
-            SELECT 1 FROM cs.audit_log WHERE log_id < r.log_id
+            SELECT 1 FROM cs.audit_log AS earlier_row WHERE earlier_row.log_id < r.log_id
         ) THEN
             -- Legitimate first row.
             IF r.entry_hash = v_computed_hash THEN
@@ -210,10 +210,10 @@ BEGIN
 
         ELSE
             -- Check that prev_hash equals the entry_hash of the predecessor.
-            SELECT * INTO v_prev_entry
-            FROM   cs.audit_log
-            WHERE  log_id = (
-                SELECT MAX(log_id) FROM cs.audit_log WHERE log_id < r.log_id
+            SELECT predecessor.* INTO v_prev_entry
+            FROM   cs.audit_log AS predecessor
+            WHERE  predecessor.log_id = (
+                SELECT MAX(earlier_row.log_id) FROM cs.audit_log AS earlier_row WHERE earlier_row.log_id < r.log_id
             );
 
             IF v_prev_entry IS NULL OR r.prev_hash = v_prev_entry.entry_hash THEN

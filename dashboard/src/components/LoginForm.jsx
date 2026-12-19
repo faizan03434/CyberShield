@@ -38,21 +38,22 @@ const baseInput = {
   border: `1px solid ${C.border}`, background: C.bgPage,
   color: C.textPrimary, fontSize: '0.9rem', outline: 'none',
   fontFamily: FONT, width: '100%', boxSizing: 'border-box',
+  transition: 'border 0.15s',
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // FORGOT PASSWORD FLOW  — email → OTP → new password
 // ═══════════════════════════════════════════════════════════════════════════════
 function ForgotFlow({ onClose }) {
-  const [step, setStep]           = useState('email');
-  const [email, setEmail]         = useState('');
-  const [otp, setOtp]             = useState('');
+  const [step, setStep]             = useState('email');
+  const [email, setEmail]           = useState('');
+  const [otp, setOtp]               = useState('');
   const [resetToken, setResetToken] = useState('');
-  const [newPw, setNewPw]         = useState('');
-  const [showPw, setShowPw]       = useState(false);
-  const [busy, setBusy]           = useState(false);
-  const [error, setError]         = useState('');
-  const [devOtp, setDevOtp]       = useState('');
+  const [newPw, setNewPw]           = useState('');
+  const [showPw, setShowPw]         = useState(false);
+  const [busy, setBusy]             = useState(false);
+  const [error, setError]           = useState('');
+  const [devOtp, setDevOtp]         = useState('');
 
   async function sendOtp(e) {
     e.preventDefault(); setBusy(true); setError('');
@@ -167,69 +168,66 @@ function RegisterForm({ onBack }) {
   }
 
   return (
-    <div style={S.page}>
-      {/* Left panel — same as login */}
-      <div style={S.left}>
-        <div style={S.brandWrap}>
-          <div style={S.logoBox}><span style={{ fontSize: 28 }}>🛡</span></div>
+    <div style={styles.page}>
+      <div style={styles.left}>
+        <div style={styles.brandWrap}>
+          <div style={styles.logoBox}><span style={{ fontSize: 28 }}>🛡</span></div>
           <div>
-            <div style={S.brandName}>CyberShield</div>
-            <div style={S.brandSub}>Database Security & Intelligence</div>
+            <div style={styles.brandName}>CyberShield</div>
+            <div style={styles.brandSub}>Database Security & Intelligence</div>
           </div>
         </div>
-        <div style={S.tagline}>
-          <h2 style={S.taglineH}>Create Your Account</h2>
-          <p style={S.taglineP}>Register to access the CyberShield security analytics dashboard.</p>
+        <div style={styles.tagline}>
+          <h2 style={styles.taglineH}>Create Your Account</h2>
+          <p style={styles.taglineP}>Register to access the CyberShield security analytics dashboard.</p>
         </div>
-        <div style={S.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
+        <div style={styles.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
       </div>
-
-      {/* Right panel */}
-      <div style={S.right}>
-        <div style={S.formCard}>
+      <div style={styles.right}>
+        <div style={styles.formCard}>
           {done ? (
             <>
-              <h1 style={S.formTitle}>Account Created ✅</h1>
+              <h1 style={styles.formTitle}>Account Created ✅</h1>
               <p style={{ color: '#22c55e', fontSize: '0.9rem', marginBottom: 20 }}>
                 Registration successful! You can now sign in.
               </p>
-              <button style={S.btn} onClick={onBack}>Go to Sign In</button>
+              <button style={styles.btn} onClick={onBack}>Go to Sign In</button>
             </>
           ) : (
             <>
-              <h1 style={S.formTitle}>Create Account</h1>
-              <p style={S.formSub}>Fill in your details to register</p>
-              {error && <div style={S.errorBox}><span>⚠</span> {error}</div>}
-              <form onSubmit={handleSubmit} style={S.form}>
-                <label style={S.label}>
+              <h1 style={styles.formTitle}>Create Account</h1>
+              <p style={styles.formSub}>Fill in your details to register</p>
+              {error && <div style={styles.errorBox}><span>⚠</span> {error}</div>}
+              <form onSubmit={handleSubmit} style={styles.form}>
+                <label style={styles.label}>
                   Username
                   <input style={baseInput} required value={username}
-                    onChange={e => setUsername(e.target.value)} autoComplete="username" placeholder="johndoe" />
+                    onChange={e => setUsername(e.target.value)} placeholder="johndoe" />
                 </label>
-                <label style={S.label}>
+                <label style={styles.label}>
                   Email
                   <input type="email" style={baseInput} required value={email}
-                    onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" />
+                    onChange={e => setEmail(e.target.value)} placeholder="you@example.com" />
                 </label>
-                <label style={S.label}>
+                <label style={styles.label}>
                   Password
                   <div style={{ position: 'relative' }}>
                     <input type={showPw ? 'text' : 'password'} required minLength={6}
                       style={{ ...baseInput, paddingRight: '2.5rem' }}
                       value={password} onChange={e => setPassword(e.target.value)}
-                      autoComplete="new-password" placeholder="••••••••" />
-                    <button type="button" style={S.eyeBtn} onClick={() => setShowPw(v => !v)}>
+                      placeholder="••••••••" />
+                    <button type="button" style={styles.eyeBtn} onClick={() => setShowPw(v => !v)}>
                       {showPw ? <EyeOffIcon /> : <EyeIcon />}
                     </button>
                   </div>
                 </label>
-                <button style={S.btn} type="submit" disabled={busy}>
+                <button style={styles.btn} type="submit" disabled={busy}>
                   {busy ? 'Creating account…' : 'Create Account →'}
                 </button>
               </form>
-              <div style={S.demoNote}>
+              <div style={styles.demoNote}>
                 Already have an account?{' '}
-                <button type="button" style={S.linkBtn} onClick={onBack}>Sign in</button>
+                <button type="button" style={styles.linkBtn} onClick={onBack}>Sign in</button>
               </div>
             </>
           )}
@@ -255,37 +253,37 @@ function TwoFaForm({ username, password, maskedEmail, devOtp, onLogin }) {
   }
 
   return (
-    <div style={S.page}>
-      <div style={S.left}>
-        <div style={S.brandWrap}>
-          <div style={S.logoBox}><span style={{ fontSize: 28 }}>🛡</span></div>
+    <div style={styles.page}>
+      <div style={styles.left}>
+        <div style={styles.brandWrap}>
+          <div style={styles.logoBox}><span style={{ fontSize: 28 }}>🛡</span></div>
           <div>
-            <div style={S.brandName}>CyberShield</div>
-            <div style={S.brandSub}>Database Security & Intelligence</div>
+            <div style={styles.brandName}>CyberShield</div>
+            <div style={styles.brandSub}>Database Security & Intelligence</div>
           </div>
         </div>
-        <div style={S.tagline}>
-          <h2 style={S.taglineH}>Two-Factor Authentication</h2>
-          <p style={S.taglineP}>An extra layer of security to protect your account.</p>
+        <div style={styles.tagline}>
+          <h2 style={styles.taglineH}>Two-Factor Authentication</h2>
+          <p style={styles.taglineP}>An extra layer of security to protect your account.</p>
         </div>
-        <div style={S.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
+        <div style={styles.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
       </div>
-      <div style={S.right}>
-        <div style={S.formCard}>
-          <h1 style={S.formTitle}>Verify Identity</h1>
-          <p style={S.formSub}>
+      <div style={styles.right}>
+        <div style={styles.formCard}>
+          <h1 style={styles.formTitle}>Verify Identity</h1>
+          <p style={styles.formSub}>
             OTP sent to <strong style={{ color: C.textPrimary }}>{maskedEmail}</strong>
-            {devOtp && <span style={{ color: '#f59e0b' }}><br/>Dev OTP: <strong>{devOtp}</strong></span>}
+            {devOtp && <><br /><span style={{ color: '#f59e0b' }}>Dev OTP: <strong>{devOtp}</strong></span></>}
           </p>
-          {error && <div style={S.errorBox}><span>⚠</span> {error}</div>}
-          <form onSubmit={handleSubmit} style={S.form}>
-            <label style={S.label}>
+          {error && <div style={styles.errorBox}><span>⚠</span> {error}</div>}
+          <form onSubmit={handleSubmit} style={styles.form}>
+            <label style={styles.label}>
               6-Digit OTP
               <input required maxLength={6} placeholder="000000"
                 style={{ ...baseInput, textAlign: 'center', letterSpacing: '0.4em', fontSize: '1.3rem' }}
                 value={otp} onChange={e => setOtp(e.target.value)} autoComplete="one-time-code" />
             </label>
-            <button style={S.btn} type="submit" disabled={busy}>
+            <button style={styles.btn} type="submit" disabled={busy}>
               {busy ? 'Verifying…' : 'Verify & Sign In →'}
             </button>
           </form>
@@ -296,20 +294,20 @@ function TwoFaForm({ username, password, maskedEmail, devOtp, onLogin }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MAIN LOGIN FORM
+// MAIN LOGIN FORM  (Abid's design + our auth features)
 // ═══════════════════════════════════════════════════════════════════════════════
 export default function LoginForm({ onLogin }) {
-  const [view, setView]         = useState('login');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPw, setShowPw]     = useState(false);
-  const [error, setError]       = useState('');
-  const [busy, setBusy]         = useState(false);
+  const [view, setView]           = useState('login');
+  const [username, setUsername]   = useState('');
+  const [password, setPassword]   = useState('');
+  const [showPw, setShowPw]       = useState(false);
+  const [error, setError]         = useState(null);
+  const [busy, setBusy]           = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [twoFaData, setTwoFaData]   = useState(null);
 
   async function handleSubmit(e) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); setBusy(true); setError(null);
     try {
       const data = await login(username, password);
       if (data.requires2fa) {
@@ -326,103 +324,120 @@ export default function LoginForm({ onLogin }) {
   if (view === '2fa' && twoFaData) return <TwoFaForm {...twoFaData} onLogin={onLogin} />;
 
   return (
-    <div style={S.page}>
+    <div style={styles.page}>
       {showForgot && <ForgotFlow onClose={() => setShowForgot(false)} />}
 
-      {/* Left panel */}
-      <div style={S.left}>
-        <div style={S.brandWrap}>
-          <div style={S.logoBox}><span style={{ fontSize: 28 }}>🛡</span></div>
+      {/* Left panel — Abid's design preserved exactly */}
+      <div style={styles.left}>
+        <div style={styles.brandWrap}>
+          <div style={styles.logoBox}>
+            <span style={{ fontSize: 28 }}>🛡</span>
+          </div>
           <div>
-            <div style={S.brandName}>CyberShield</div>
-            <div style={S.brandSub}>Database Security & Intelligence</div>
+            <div style={styles.brandName}>CyberShield</div>
+            <div style={styles.brandSub}>Database Security & Intelligence</div>
           </div>
         </div>
-        <div style={S.tagline}>
-          <h2 style={S.taglineH}>Advanced Database Management System</h2>
-          <p style={S.taglineP}>
+        <div style={styles.tagline}>
+          <h2 style={styles.taglineH}>Advanced Database Management System</h2>
+          <p style={styles.taglineP}>
             Security-event analytics prototype built on PostgreSQL 16.
             Demonstrating partitioning, MVCC, RBAC, audit chains and materialized views.
           </p>
         </div>
-        <div style={S.features}>
+        <div style={styles.features}>
           {[
             ['🗄', '2.54M+ Network Events', 'UNSW-NB15 & CIC-IDS2017 datasets'],
             ['🔗', 'SHA-256 Audit Chain',   'Tamper-evident append-only log'],
             ['⚖',  'RBAC + Row-Level Security', 'Least-privilege access control'],
             ['⚡', 'Real-time Analytics',   'Materialized views & BRIN indexes'],
           ].map(([icon, title, sub]) => (
-            <div key={title} style={S.featureRow}>
-              <div style={S.featureIcon}>{icon}</div>
+            <div key={title} style={styles.featureRow}>
+              <div style={styles.featureIcon}>{icon}</div>
               <div>
-                <div style={S.featureTitle}>{title}</div>
-                <div style={S.featureSub}>{sub}</div>
+                <div style={styles.featureTitle}>{title}</div>
+                <div style={styles.featureSub}>{sub}</div>
               </div>
             </div>
           ))}
         </div>
-        <div style={S.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
+        <div style={styles.leftFooter}>UET Lahore — ADBMS Project 2025–2028</div>
       </div>
 
       {/* Right panel */}
-      <div style={S.right}>
-        <div style={S.formCard}>
-          <h1 style={S.formTitle}>Sign In</h1>
-          <p style={S.formSub}>Enter your credentials to access the dashboard</p>
+      <div style={styles.right}>
+        <div style={styles.formCard}>
+          <h1 style={styles.formTitle}>Sign In</h1>
+          <p style={styles.formSub}>Enter your credentials to access the dashboard</p>
 
-          {error && <div style={S.errorBox}><span>⚠</span> {error}</div>}
+          {error && (
+            <div style={styles.errorBox}>
+              <span>⚠</span> {error}
+            </div>
+          )}
 
-          <form onSubmit={handleSubmit} style={S.form}>
-            <label style={S.label}>
+          <form onSubmit={handleSubmit} style={styles.form}>
+            <label style={styles.label}>
               Username
-              <input style={baseInput} value={username}
+              <input
+                style={baseInput}
+                value={username}
                 onChange={e => setUsername(e.target.value)}
-                autoComplete="username" placeholder="admin" required />
+                autoComplete="username"
+                placeholder="admin"
+                required
+              />
             </label>
 
-            <label style={S.label}>
+            <label style={styles.label}>
               Password
               <div style={{ position: 'relative' }}>
-                <input type={showPw ? 'text' : 'password'}
+                <input
+                  type={showPw ? 'text' : 'password'}
                   style={{ ...baseInput, paddingRight: '2.5rem' }}
-                  value={password} onChange={e => setPassword(e.target.value)}
-                  autoComplete="current-password" placeholder="••••••••••" required />
-                <button type="button" style={S.eyeBtn} onClick={() => setShowPw(v => !v)}>
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="••••••••••"
+                  required
+                />
+                <button type="button" style={styles.eyeBtn} onClick={() => setShowPw(v => !v)}>
                   {showPw ? <EyeOffIcon /> : <EyeIcon />}
                 </button>
               </div>
             </label>
 
+            {/* Forgot password */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -8 }}>
-              <button type="button" style={S.linkBtn} onClick={() => setShowForgot(true)}>
+              <button type="button" style={styles.linkBtn} onClick={() => setShowForgot(true)}>
                 Forgot password?
               </button>
             </div>
 
-            <button style={S.btn} type="submit" disabled={busy}>
+            <button style={styles.btn} type="submit" disabled={busy}>
               {busy ? 'Signing in…' : 'Sign In →'}
             </button>
           </form>
 
           {/* Divider */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}>
             <div style={{ flex: 1, height: 1, background: C.border }} />
             <span style={{ color: C.textSecondary, fontSize: '0.75rem' }}>or</span>
             <div style={{ flex: 1, height: 1, background: C.border }} />
           </div>
 
-          {/* Google */}
-          <button type="button" style={S.googleBtn}
+          {/* Google Sign-In */}
+          <button type="button" style={styles.googleBtn}
             onClick={() => alert('Google Sign-In: configure OAuth2 backend to enable.')}>
             <GoogleIcon /> Sign in with Google
           </button>
 
-          <div style={S.demoNote}>
+          <div style={styles.demoNote}>
             <strong>Demo credentials:</strong><br />
             admin / analyst / viewer — password: <code>Password1!</code>
             <br /><br />
             No account?{' '}
-            <button type="button" style={S.linkBtn} onClick={() => setView('register')}>
+            <button type="button" style={styles.linkBtn} onClick={() => setView('register')}>
               Register here
             </button>
           </div>
@@ -432,43 +447,35 @@ export default function LoginForm({ onLogin }) {
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-const S = {
-  page: { minHeight: '100vh', display: 'flex', fontFamily: FONT, background: C.bgPage },
-  left: {
-    flex: 1, minWidth: 0,
-    background: 'linear-gradient(135deg, #0D1B2A 0%, #1A3A5C 50%, #0D1B2A 100%)',
-    padding: '40px 48px', display: 'flex', flexDirection: 'column', gap: 32, color: '#fff',
-  },
-  brandWrap: { display: 'flex', alignItems: 'center', gap: 12 },
-  logoBox: {
-    width: 52, height: 52, borderRadius: 12, flexShrink: 0,
-    background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`,
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-  },
-  brandName: { fontSize: '1.3rem', fontWeight: 700, lineHeight: 1.2 },
-  brandSub:  { fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.4 },
-  tagline:   { maxWidth: 480 },
-  taglineH:  { margin: '0 0 10px', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.3 },
-  taglineP:  { margin: 0, fontSize: '0.88rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.7 },
-  features:  { display: 'flex', flexDirection: 'column', gap: 16 },
+// ─── Styles (Abid's exact styles preserved) ───────────────────────────────────
+const styles = {
+  page:     { minHeight: '100vh', display: 'flex', fontFamily: FONT, background: C.bgPage },
+  left:     { flex: 1, background: 'linear-gradient(135deg, #0D1B2A 0%, #1A3A5C 50%, #0D1B2A 100%)', padding: '40px 48px', display: 'flex', flexDirection: 'column', gap: 32, color: '#fff', minWidth: 0 },
+  brandWrap:{ display: 'flex', alignItems: 'center', gap: 12 },
+  logoBox:  { width: 52, height: 52, background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  brandName:{ fontSize: '1.3rem', fontWeight: 700, lineHeight: 1.2 },
+  brandSub: { fontSize: '0.72rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.4 },
+  tagline:  { maxWidth: 480 },
+  taglineH: { margin: '0 0 10px', fontSize: '1.5rem', fontWeight: 700, lineHeight: 1.3 },
+  taglineP: { margin: 0, fontSize: '0.88rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.7 },
+  features: { display: 'flex', flexDirection: 'column', gap: 16 },
   featureRow:  { display: 'flex', alignItems: 'flex-start', gap: 12 },
   featureIcon: { width: 36, height: 36, background: 'rgba(255,255,255,0.1)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 },
   featureTitle:{ fontSize: '0.88rem', fontWeight: 600, lineHeight: 1.3 },
   featureSub:  { fontSize: '0.75rem', color: 'rgba(255,255,255,0.55)', lineHeight: 1.4 },
   leftFooter:  { fontSize: '0.72rem', color: 'rgba(255,255,255,0.4)', marginTop: 'auto' },
-  right: { width: 440, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 32px', background: C.bgPage },
+  right:    { width: 440, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 32px', background: C.bgPage },
   formCard: { background: C.bgCard, borderRadius: 16, padding: '36px 32px', boxShadow: SHADOW.cardMd, width: '100%', maxWidth: 360 },
-  formTitle: { margin: '0 0 6px', fontSize: '1.5rem', fontWeight: 700, color: C.textPrimary },
-  formSub:   { margin: '0 0 20px', fontSize: '0.82rem', color: C.textSecondary },
-  errorBox:  { background: '#1f1215', color: '#f87171', border: '1px solid #f8717130', borderRadius: 8, padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16, display: 'flex', gap: 6, alignItems: 'center' },
-  form:      { display: 'flex', flexDirection: 'column', gap: 16 },
-  label:     { display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.82rem', fontWeight: 500, color: C.textPrimary },
-  eyeBtn:    { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: C.textSecondary, cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 2 },
-  btn:       { marginTop: 4, padding: '11px', borderRadius: 8, border: 'none', background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`, color: '#fff', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', fontFamily: FONT, letterSpacing: '0.02em' },
-  googleBtn: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.bgPage, color: C.textPrimary, cursor: 'pointer', fontSize: '0.88rem', fontFamily: FONT, fontWeight: 500 },
-  linkBtn:   { background: 'none', border: 'none', color: C.teal, fontSize: '0.82rem', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: FONT },
-  demoNote:  { marginTop: 20, padding: '10px 14px', background: C.blueLight, borderRadius: 8, fontSize: '0.75rem', color: C.textSecondary, lineHeight: 1.6 },
+  formTitle:{ margin: '0 0 6px', fontSize: '1.5rem', fontWeight: 700, color: C.textPrimary },
+  formSub:  { margin: '0 0 20px', fontSize: '0.82rem', color: C.textSecondary },
+  errorBox: { background: C.criticalBg, color: C.critical, border: `1px solid ${C.critical}30`, borderRadius: 8, padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16, display: 'flex', gap: 6, alignItems: 'center' },
+  form:     { display: 'flex', flexDirection: 'column', gap: 16 },
+  label:    { display: 'flex', flexDirection: 'column', gap: 6, fontSize: '0.82rem', fontWeight: 500, color: C.textPrimary },
+  eyeBtn:   { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: C.textSecondary, cursor: 'pointer', display: 'flex', alignItems: 'center', padding: 2 },
+  btn:      { marginTop: 4, padding: '11px', borderRadius: 8, border: 'none', background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`, color: '#fff', fontWeight: 700, fontSize: '0.95rem', cursor: 'pointer', fontFamily: FONT, letterSpacing: '0.02em' },
+  googleBtn:{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.bgPage, color: C.textPrimary, cursor: 'pointer', fontSize: '0.88rem', fontFamily: FONT, fontWeight: 500 },
+  linkBtn:  { background: 'none', border: 'none', color: C.teal, fontSize: '0.82rem', cursor: 'pointer', padding: 0, textDecoration: 'underline', fontFamily: FONT },
+  demoNote: { marginTop: 20, padding: '10px 14px', background: C.blueLight, borderRadius: 8, fontSize: '0.75rem', color: C.textSecondary, lineHeight: 1.6 },
 };
 
 // Modal styles
@@ -480,7 +487,7 @@ const M = {
   col:     { display: 'flex', flexDirection: 'column', gap: 12 },
   row:     { display: 'flex', gap: 8 },
   btn:     { flex: 1, padding: '10px', borderRadius: 8, border: 'none', background: `linear-gradient(135deg, ${C.teal}, ${C.blue})`, color: '#fff', fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem', fontFamily: FONT },
-  cancelBtn: { flex: 1, padding: '10px', borderRadius: 8, border: `1px solid ${C.border}`, background: 'none', color: C.textSecondary, cursor: 'pointer', fontSize: '0.9rem', fontFamily: FONT },
+  cancelBtn:{ flex: 1, padding: '10px', borderRadius: 8, border: `1px solid ${C.border}`, background: 'none', color: C.textSecondary, cursor: 'pointer', fontSize: '0.9rem', fontFamily: FONT },
   eyeBtn:  { position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: C.textSecondary, cursor: 'pointer' },
-  error:   { color: '#f87171', margin: 0, fontSize: '0.85rem' },
+  error:   { color: C.critical, margin: 0, fontSize: '0.85rem' },
 };
