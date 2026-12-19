@@ -1,39 +1,10 @@
 import { useState, useEffect } from 'react';
 import { isLoggedIn, logout } from './api/client';
 import LoginForm from './components/LoginForm';
-import Sidebar from './components/Sidebar';
-import Topbar from './components/Topbar';
-import OverviewPage from './components/pages/OverviewPage';
-import SettingsPage from './components/pages/SettingsPage';
-import WorkspacePage from './components/pages/WorkspacePage';
-import { C, FONT } from './styles/theme';
-
-// Page registry — maps nav id → component
-const PAGES = {
-  'overview':        (props) => <OverviewPage {...props} />,
-  'network-events':  (props) => <WorkspacePage {...props} page="network-events" />,
-  'threat-analytics':(props) => <WorkspacePage {...props} page="threat-analytics" />,
-  'alerts':          (props) => <WorkspacePage {...props} page="alerts" />,
-  'db-health':       (props) => <WorkspacePage {...props} page="db-health" />,
-  'query-perf':      (props) => <WorkspacePage {...props} page="query-perf" />,
-  'etl':             (props) => <WorkspacePage {...props} page="etl" />,
-  'audit':           (props) => <WorkspacePage {...props} page="audit" />,
-  'rbac':            (props) => <WorkspacePage {...props} page="rbac" />,
-  'recovery':        (props) => <WorkspacePage {...props} page="recovery" />,
-  'settings':        (props) => <SettingsPage {...props} />,
-};
-
-function decodeUser(token) {
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const role = payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
-              ?? payload.role
-              ?? 'viewer';
-    return { username: payload.sub ?? 'user', role };
-  } catch {
-    return { username: 'user', role: 'viewer' };
-  }
-}
+import HourlyTrafficChart from './components/HourlyTrafficChart';
+import AlertsTable from './components/AlertsTable';
+import StatsBar from './components/StatsBar';
+import DatabaseStatus from './components/DatabaseStatus';
 
 export default function App() {
   const [user,       setUser]       = useState(null);
@@ -60,7 +31,26 @@ export default function App() {
 
   if (!user) return <LoginForm onLogin={handleLogin} />;
 
-  const PageComponent = PAGES[activePage] ?? PAGES['overview'];
+  return (
+    <div style={styles.app}>
+      {/* ── Top bar ───────────────────────────────────────────── */}
+      <header style={styles.topbar}>
+        <div style={styles.brand}>
+          <span style={styles.brandName}>CyberShield</span>
+          <span style={styles.brandSub}>Security Analytics · UET Lahore</span>
+        </div>
+        <div style={styles.userInfo}>
+          <DatabaseStatus />
+          <span style={styles.roleTag}>{user.role}</span>
+          <button style={styles.logoutBtn} onClick={handleLogout}>Log out</button>
+        </div>
+      </header>
+
+
+      {/* ── Main content ──────────────────────────────────────── */}
+      <main style={styles.main}>
+        {/* KPI row */}
+        <StatsBar />
 
   return (
     <div style={styles.shell}>
