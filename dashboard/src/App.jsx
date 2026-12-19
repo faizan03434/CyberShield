@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { isLoggedIn, logout } from './api/client';
 import LoginForm from './components/LoginForm';
-import HourlyTrafficChart from './components/HourlyTrafficChart';
-import AlertsTable from './components/AlertsTable';
-import StatsBar from './components/StatsBar';
-import DatabaseStatus from './components/DatabaseStatus';
+import Sidebar from './components/Sidebar';
+import Topbar from './components/Topbar';
+import OverviewPage from './components/pages/OverviewPage';
+import PlaceholderPage from './components/pages/PlaceholderPage';
+import SettingsPage from './components/pages/SettingsPage';
+import WorkspacePage from './components/pages/WorkspacePage';
+import { C, FONT } from './styles/theme';
 
 export default function App() {
-  const [user,       setUser]       = useState(null);
+  const [user, setUser] = useState(null);
   const [activePage, setActivePage] = useState('overview');
 
   // Restore session on mount
@@ -18,7 +21,7 @@ export default function App() {
     }
   }, []);
 
-  function handleLogin(data) {
+  function handleLogin() {
     const token = localStorage.getItem('cs_token');
     setUser(decodeUser(token));
   }
@@ -29,28 +32,41 @@ export default function App() {
     setActivePage('overview');
   }
 
+  // Helper to decode JWT (simple version)
+  function decodeUser(token) {
+    if (!token) return null;
+    try {
+      const payload = token.split('.')[1];
+      const decoded = JSON.parse(atob(payload));
+      return {
+        username: decoded.sub || decoded.username || 'User',
+        role: decoded.role || 'viewer',
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  // Show login if not authenticated
   if (!user) return <LoginForm onLogin={handleLogin} />;
 
-  return (
-    <div style={styles.app}>
-      {/* ── Top bar ───────────────────────────────────────────── */}
-      <header style={styles.topbar}>
-        <div style={styles.brand}>
-          <span style={styles.brandName}>CyberShield</span>
-          <span style={styles.brandSub}>Security Analytics · UET Lahore</span>
-        </div>
-        <div style={styles.userInfo}>
-          <DatabaseStatus />
-          <span style={styles.roleTag}>{user.role}</span>
-          <button style={styles.logoutBtn} onClick={handleLogout}>Log out</button>
-        </div>
-      </header>
-
-
-      {/* ── Main content ──────────────────────────────────────── */}
-      <main style={styles.main}>
-        {/* KPI row */}
-        <StatsBar />
+  // Page routing logic
+  let PageComponent;
+  switch (activePage) {
+    case 'overview':
+      PageComponent = OverviewPage;
+      break;
+    case 'settings':
+      PageComponent = SettingsPage;
+      break;
+    case 'db-health':
+    case 'query-perf':
+    case 'etl':
+      PageComponent = WorkspacePage;
+      break;
+    default:
+      PageComponent = PlaceholderPage;
+  }
 
   return (
     <div style={styles.shell}>
@@ -67,7 +83,7 @@ export default function App() {
 
         {/* Page content */}
         <div style={styles.content}>
-          <PageComponent onNavigate={setActivePage} user={user} />
+          <PageComponent onNavigate={setActivePage} user={user} activePage={activePage} />
         </div>
       </div>
     </div>
