@@ -5,70 +5,35 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CyberShield.Api.Controllers;
 
-/// <summary>
-<<<<<<< HEAD
-/// POST /api/auth/login            — login (bcrypt + demo-password fallback)
-/// POST /api/auth/login/2fa        — 2FA OTP verify → JWT
-/// POST /api/auth/register         — new user registration (bcrypt hashed)
-/// POST /api/auth/forgot-password  — send OTP to registered email
-/// POST /api/auth/verify-otp       — validate OTP
-/// POST /api/auth/reset-password   — set new password after OTP verify
-=======
-/// POST /api/auth/login
-/// Issues a JWT for demo users.  Password check is a simple fixed
-/// demo password ("Password1!") — replace with bcrypt in production.
->>>>>>> origin/Development
-/// </summary>
 [ApiController]
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
-    private const string DemoPassword = "Password1!";
-
-<<<<<<< HEAD
     private readonly UserService     _users;
     private readonly JwtTokenService _jwt;
     private readonly OtpService      _otp;
     private readonly EmailService    _email;
-=======
-    private readonly UserService    _users;
-    private readonly JwtTokenService _jwt;
->>>>>>> origin/Development
 
-    public AuthController(UserService users, JwtTokenService jwt)
+    public AuthController(
+        UserService users, JwtTokenService jwt,
+        OtpService otp, EmailService email)
     {
-        _users = users;
-        _jwt   = jwt;
+        _users = users; _jwt = jwt; _otp = otp; _email = email;
     }
 
-<<<<<<< HEAD
-    // ── POST /api/auth/login ──────────────────────────────────────────────────
-=======
-    /// <summary>Authenticate and receive a JWT.</summary>
->>>>>>> origin/Development
     [HttpPost("login")]
     [ProducesResponseType(typeof(TokenResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> Login(
-        [FromBody] LoginDto dto,
-        CancellationToken ct)
+    public async Task<IActionResult> Login([FromBody] LoginDto dto, CancellationToken ct)
     {
-        // Fixed demo password — not for production.
-        if (dto.Password != DemoPassword)
-            return Unauthorized(new { message = "Invalid credentials." });
-
         var user = await _users.FindUserAsync(dto.Username, ct);
         if (user is null || !user.IsActive)
             return Unauthorized(new { message = "Invalid credentials." });
 
-<<<<<<< HEAD
-        // BCrypt check OR demo-password fallback for seeded users (no hash yet)
-        bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash)
-               || (user.PasswordHash is null && dto.Password == DemoPassword);
+        bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash);
         if (!ok)
             return Unauthorized(new { message = "Invalid credentials." });
 
-        // If user has an email → send 2FA OTP
         if (!string.IsNullOrEmpty(user.Email))
         {
             string otp2fa = _otp.Generate("2fa", user.Email);
@@ -80,18 +45,14 @@ public sealed class AuthController : ControllerBase
             catch (Exception ex)
             {
                 Console.WriteLine($"[2FA email error] {ex.Message}");
-                // Dev fallback: return OTP in response when SMTP not configured
                 return Ok(new { requires2fa = true, email = Mask(user.Email), devOtp = otp2fa });
             }
         }
 
-        // No email → issue JWT directly (seeded users)
-=======
->>>>>>> origin/Development
         var (token, expiresAt) = _jwt.Issue(user.Username, user.RoleName);
+        return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = user.RoleName });
+    }
 
-<<<<<<< HEAD
-    // ── POST /api/auth/login/2fa ──────────────────────────────────────────────
     [HttpPost("login/2fa")]
     public async Task<IActionResult> Login2fa([FromBody] TwoFactorLoginDto dto, CancellationToken ct)
     {
@@ -99,8 +60,7 @@ public sealed class AuthController : ControllerBase
         if (user is null || !user.IsActive || string.IsNullOrEmpty(user.Email))
             return Unauthorized(new { message = "Invalid request." });
 
-        bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash)
-               || (user.PasswordHash is null && dto.Password == DemoPassword);
+        bool ok = _users.VerifyPassword(dto.Password, user.PasswordHash);
         if (!ok)
             return Unauthorized(new { message = "Invalid credentials." });
 
@@ -111,7 +71,6 @@ public sealed class AuthController : ControllerBase
         return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = user.RoleName });
     }
 
-    // ── POST /api/auth/register ───────────────────────────────────────────────
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto, CancellationToken ct)
     {
@@ -120,12 +79,10 @@ public sealed class AuthController : ControllerBase
         return Ok(new { message = "Account created. You can now log in." });
     }
 
-    // ── POST /api/auth/forgot-password ────────────────────────────────────────
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto, CancellationToken ct)
     {
         var user = await _users.FindUserByEmailAsync(dto.Email, ct);
-
         if (user is null || !user.IsActive)
             return Ok(new { message = "If that email is registered, an OTP has been sent." });
 
@@ -142,7 +99,6 @@ public sealed class AuthController : ControllerBase
         }
     }
 
-    // ── POST /api/auth/verify-otp ─────────────────────────────────────────────
     [HttpPost("verify-otp")]
     public IActionResult VerifyOtp([FromBody] VerifyOtpDto dto)
     {
@@ -157,7 +113,6 @@ public sealed class AuthController : ControllerBase
         return Ok(new { message = "OTP verified." });
     }
 
-    // ── POST /api/auth/reset-password ─────────────────────────────────────────
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto, CancellationToken ct)
     {
@@ -176,13 +131,5 @@ public sealed class AuthController : ControllerBase
         int at = email.IndexOf('@');
         if (at <= 1) return email;
         return email[0] + "***" + email[at..];
-=======
-        return Ok(new TokenResponseDto
-        {
-            Token     = token,
-            ExpiresAt = expiresAt,
-            Role      = user.RoleName,
-        });
->>>>>>> origin/Development
     }
 }

@@ -6,7 +6,9 @@
 # Environment secrets
 .env
 appsettings.Development.json
+appsettings.Local.json
 **/appsettings.Development.json
+**/appsettings.Local.json
 src/CyberShield.Api/appsettings.Development.json
 
 # .NET build output
@@ -32,3 +34,6 @@ benchmarks/results/*.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Temporary files and proposal exports
+tmp/
