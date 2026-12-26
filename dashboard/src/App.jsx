@@ -12,6 +12,12 @@ import { C, FONT } from './styles/theme';
 export default function App() {
   const [user, setUser] = useState(null);
   const [activePage, setActivePage] = useState('overview');
+  const [eventSearch, setEventSearch] = useState('');
+
+  function searchEvents(value) {
+    setEventSearch(value.trim());
+    setActivePage('network-events');
+  }
 
   // Restore session on mount
   useEffect(() => {
@@ -59,9 +65,15 @@ export default function App() {
     case 'settings':
       PageComponent = SettingsPage;
       break;
+    case 'network-events':
+    case 'threat-analytics':
+    case 'alerts':
     case 'db-health':
     case 'query-perf':
     case 'etl':
+    case 'audit':
+    case 'rbac':
+    case 'recovery':
       PageComponent = WorkspacePage;
       break;
     default:
@@ -79,11 +91,11 @@ export default function App() {
       {/* Main area */}
       <div style={styles.main}>
         {/* Top navigation bar */}
-        <Topbar user={user} onLogout={handleLogout} onNavigate={setActivePage} />
+        <Topbar user={user} onLogout={handleLogout} onNavigate={setActivePage} onSearch={searchEvents} />
 
         {/* Page content */}
         <div style={styles.content}>
-          <PageComponent onNavigate={setActivePage} user={user} activePage={activePage} />
+          <PageComponent onNavigate={setActivePage} user={user} activePage={activePage} initialSearch={eventSearch} />
         </div>
       </div>
     </div>

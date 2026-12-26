@@ -45,7 +45,8 @@ public sealed class AuthController : ControllerBase
             catch (Exception ex)
             {
                 Console.WriteLine($"[2FA email error] {ex.Message}");
-                return Ok(new { requires2fa = true, email = Mask(user.Email), devOtp = otp2fa });
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    new { message = "OTP delivery is unavailable. Try again later." });
             }
         }
 
@@ -95,7 +96,9 @@ public sealed class AuthController : ControllerBase
         catch (Exception ex)
         {
             Console.WriteLine($"[Forgot email error] {ex.Message}");
-            return Ok(new { message = "If that email is registered, an OTP has been sent.", devOtp = otp });
+            // Keep account-enumeration behavior consistent, and never return
+            // a password-reset code in an API response when SMTP is unavailable.
+            return Ok(new { message = "If that email is registered, an OTP has been sent." });
         }
     }
 

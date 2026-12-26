@@ -137,6 +137,23 @@ export function fetchAuditVerify() {
 export function fetchWorkspaceSummary() { return request('/workspace/summary'); }
 export function fetchEvaluationLabels() { return request('/workspace/evaluation-labels'); }
 
+// ── User settings ────────────────────────────────────────────────────────────
+export function fetchMyProfile() { return request('/settings/profile'); }
+export function updateMyProfile(profile) {
+  return request('/settings/profile', { method: 'PUT', body: JSON.stringify(profile) });
+}
+export function changeMyPassword(currentPassword, newPassword) {
+  return request('/settings/password', {
+    method: 'PUT', body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+export function fetchNotificationPreferences() { return request('/settings/notifications'); }
+export function saveNotificationPreferences(preferences) {
+  return request('/settings/notifications', {
+    method: 'PUT', body: JSON.stringify({ preferences }),
+  });
+}
+
 // ── Health ────────────────────────────────────────────────────────────────────
 // No auth header needed; falls back to raw fetch so a 503 still returns JSON.
 export async function fetchDbHealth() {

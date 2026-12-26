@@ -326,6 +326,18 @@ def _finalise_batch(
             """,
             (row_count, loaded_rows, skipped_rows, status, error_message, batch_id),
         )
+        if status == "DONE":
+            # Durable outbox: the API's hosted worker scores completed batches
+            # after this transaction commits, including after an API restart.
+            cur.execute(
+                """
+                INSERT INTO cs.model_scoring_queue (batch_id)
+                SELECT batch_id FROM cs.batch
+                WHERE batch_id = %s AND dataset_name = 'UNSW-NB15' AND loaded_rows > 0
+                ON CONFLICT (batch_id) DO NOTHING
+                """,
+                (batch_id,),
+            )
 
 
 # ---------------------------------------------------------------------------

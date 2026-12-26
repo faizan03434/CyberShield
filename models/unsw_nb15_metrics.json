@@ -2,14 +2,14 @@
   "dataset": "UNSW-NB15",
   "target": "label",
   "positive_class": "attack",
-  "trained_at_utc": "2026-12-26T17:14:24.796370+00:00",
+  "trained_at_utc": "2026-12-26T17:29:04.740080+00:00",
   "train_file": "UNSW_NB15_testing-set.csv",
   "test_file": "UNSW_NB15_training-set.csv",
   "split_note": "Local CSV contents have canonical train/test row counts under opposite filenames.",
   "train_rows": 140272,
   "validation_rows": 35069,
   "test_rows": 82332,
-  "feature_count": 42,
+  "feature_count": 41,
   "features": [
     "dur",
     "proto",
@@ -19,7 +19,6 @@
     "dpkts",
     "sbytes",
     "dbytes",
-    "rate",
     "sttl",
     "dttl",
     "sload",
@@ -57,68 +56,69 @@
   "excluded_columns": [
     "attack_cat",
     "id",
-    "label"
+    "label",
+    "rate"
   ],
   "sklearn_version": "1.10.0",
   "model": "RandomForestClassifier",
   "random_state": 42,
   "threshold_objective": "maximize attack-class F1 on stratified validation split",
   "default_threshold": 0.5,
-  "tuned_threshold": 0.43095254950885487,
-  "validation_f1_at_tuned_threshold": 0.9710325365200843,
-  "accuracy_at_default_threshold": 0.888342321333139,
-  "precision_attack_at_default_threshold": 0.8419727852533166,
-  "recall_attack_at_default_threshold": 0.9814038648195536,
-  "f1_attack_at_default_threshold": 0.9063572745515478,
-  "accuracy": 0.8689452460768595,
-  "precision_attack": 0.8130165289256198,
-  "recall_attack": 0.9895658695843995,
-  "f1_attack": 0.8926453615632587,
-  "roc_auc": 0.9840130037608418,
+  "tuned_threshold": 0.42101795012737514,
+  "validation_f1_at_tuned_threshold": 0.9708508566569819,
+  "accuracy_at_default_threshold": 0.8877471699946557,
+  "precision_attack_at_default_threshold": 0.8413605236275585,
+  "recall_attack_at_default_threshold": 0.981117091679167,
+  "f1_attack_at_default_threshold": 0.9058801963460089,
+  "accuracy": 0.8657265704707768,
+  "precision_attack": 0.8087851107147361,
+  "recall_attack": 0.9902497132268596,
+  "f1_attack": 0.8903654485049833,
+  "roc_auc": 0.9839224904667307,
   "confusion_matrix_default_labels_0_1": [
     [
-      28650,
-      8350
+      28614,
+      8386
     ],
     [
-      843,
-      44489
+      856,
+      44476
     ]
   ],
   "confusion_matrix_labels_0_1": [
     [
-      26683,
-      10317
+      26387,
+      10613
     ],
     [
-      473,
-      44859
+      442,
+      44890
     ]
   ],
   "classification_report": {
     "normal": {
-      "precision": 0.9825821181322728,
-      "recall": 0.7211621621621621,
-      "f1-score": 0.8318161980173328,
+      "precision": 0.9835252897983525,
+      "recall": 0.7131621621621622,
+      "f1-score": 0.8268028639019881,
       "support": 37000.0
     },
     "attack": {
-      "precision": 0.8130165289256198,
-      "recall": 0.9895658695843995,
-      "f1-score": 0.8926453615632587,
+      "precision": 0.8087851107147361,
+      "recall": 0.9902497132268596,
+      "f1-score": 0.8903654485049833,
       "support": 45332.0
     },
-    "accuracy": 0.8689452460768595,
+    "accuracy": 0.8657265704707768,
     "macro avg": {
-      "precision": 0.8977993235289463,
-      "recall": 0.8553640158732808,
-      "f1-score": 0.8622307797902957,
+      "precision": 0.8961552002565443,
+      "recall": 0.8517059376945109,
+      "f1-score": 0.8585841562034857,
       "support": 82332.0
     },
     "weighted avg": {
-      "precision": 0.8892193030674621,
-      "recall": 0.8689452460768595,
-      "f1-score": 0.8653087360567817,
+      "precision": 0.8873133454970055,
+      "recall": 0.8657265704707768,
+      "f1-score": 0.8618004236020195,
       "support": 82332.0
     }
   }

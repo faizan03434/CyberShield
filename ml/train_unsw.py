@@ -34,7 +34,9 @@ DEFAULT_TEST = ROOT / "data" / "unsw" / "UNSW_NB15_training-set.csv"
 DEFAULT_MODEL = ROOT / "models" / "unsw_nb15.joblib"
 DEFAULT_METRICS = ROOT / "models" / "unsw_nb15_metrics.json"
 TARGET = "label"
-DROP_FROM_FEATURES = {"id", "attack_cat", TARGET}
+# ``rate`` is present in the compact train/test files but not in the raw UNSW
+# flow files used by ETL, so omit it to keep online inference schema-compatible.
+DROP_FROM_FEATURES = {"id", "attack_cat", TARGET, "rate"}
 
 
 def read_dataset(path: Path) -> tuple[pd.DataFrame, pd.Series]:
@@ -172,6 +174,8 @@ def main() -> None:
             "threshold": tuned_threshold,
             "positive_label": 1,
             "feature_columns": list(train_x.columns),
+            "numeric_columns": numeric,
+            "categorical_columns": categorical,
         },
         args.model_out,
         compress=3,

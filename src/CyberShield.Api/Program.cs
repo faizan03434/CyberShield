@@ -73,6 +73,7 @@ if (jwtKeyEnv is not null)
 // shared across all requests (not created per-request).
 var dataSource = NpgsqlDataSource.Create(connStr);
 builder.Services.AddSingleton(dataSource);
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<DbConnectionFactory>();
 
 // ── Application services ──────────────────────────────────────────────────────
@@ -83,7 +84,16 @@ builder.Services.AddScoped<AlertService>();
 builder.Services.AddScoped<StatsService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<UserSettingsService>();
 builder.Services.AddSingleton<OtpService>();
+builder.Services.AddHttpClient<ModelDetectionService>(client =>
+{
+    var modelBaseUrl = builder.Configuration["ModelService:BaseUrl"]
+                    ?? "http://localhost:8001/";
+    client.BaseAddress = new Uri(modelBaseUrl.EndsWith('/') ? modelBaseUrl : modelBaseUrl + "/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddHostedService<ModelScoringWorker>();
 
 // ── SMTP / Email ──────────────────────────────────────────────────────────────
 var smtpSettings = builder.Configuration.GetSection("Smtp").Get<CyberShield.Api.Auth.SmtpSettings>()

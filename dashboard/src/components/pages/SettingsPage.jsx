@@ -4,7 +4,12 @@
  * Sub-sections: Profile, Security, Notifications, Audit, Access Control,
  *               Database, Appearance, About.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  changeMyPassword, fetchAuditVerify, fetchMyProfile, fetchNotificationPreferences,
+  fetchWorkspaceSummary, saveNotificationPreferences, updateMyProfile,
+} from '../../api/client';
+import { useApi } from '../../hooks/useApi';
 import { C, FONT, SHADOW } from '../../styles/theme';
 
 // ── Sub-sidebar nav ────────────────────────────────────────────────────────
@@ -98,10 +103,10 @@ function Row({ label, hint, children }) {
   );
 }
 
-function SaveBtn({ label = 'Save Changes' }) {
+function SaveBtn({ label = 'Save Changes', onClick, disabled = false }) {
   return (
     <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
-      <button style={cardStyles.saveBtn}>{label}</button>
+      <button type="button" style={cardStyles.saveBtn} onClick={onClick} disabled={disabled}>{label}</button>
     </div>
   );
 }
@@ -116,6 +121,23 @@ function Badge({ color, bg, label }) {
 
 // ── Profile ────────────────────────────────────────────────────────────────
 function ProfileSection({ user }) {
+  const { data: profile, loading, error, refetch } = useApi(fetchMyProfile, []);
+  const [form, setForm] = useState({ email: '', fullName: '', department: '', institution: '' });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (profile) setForm({
+      email: profile.email ?? '', fullName: profile.fullName ?? '',
+      department: profile.department ?? '', institution: profile.institution ?? '',
+    });
+  }, [profile]);
+  const setField = key => event => setForm(current => ({ ...current, [key]: event.target.value }));
+  async function saveProfile() {
+    setSaving(true); setMessage('');
+    try { await updateMyProfile(form); setMessage('Profile saved.'); await refetch(); }
+    catch (e) { setMessage(e.message); }
+    finally { setSaving(false); }
+  }
   const initials = user?.username?.slice(0, 2).toUpperCase() ?? 'FA';
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -134,17 +156,17 @@ function ProfileSection({ user }) {
             <div style={{ fontSize: '0.78rem', color: C.textMuted, marginTop: 2 }}>
               {user?.role === 'admin' ? 'System Administrator' : user?.role}
             </div>
-            <button style={{ ...cardStyles.outlineBtn, marginTop: 6, fontSize: '0.72rem' }}>
-              Change Photo
-            </button>
+            <span style={{ display: 'block', marginTop: 6, fontSize: '0.72rem', color: C.textMuted }}>Profile photo upload is not configured.</span>
           </div>
         </div>
-        <Row label="Username"><input style={cardStyles.input} defaultValue={user?.username ?? 'admin'} /></Row>
-        <Row label="Full Name"><input style={cardStyles.input} placeholder="Enter your full name" /></Row>
-        <Row label="Email"><input style={cardStyles.input} placeholder="your@email.com" /></Row>
-        <Row label="Department"><input style={cardStyles.input} placeholder="Computer Science" /></Row>
-        <Row label="Institution"><input style={cardStyles.input} defaultValue="UET Lahore" /></Row>
-        <SaveBtn />
+        {error && <p role="alert" style={styles.messageError}>{error}</p>}
+        <Row label="Username"><input style={cardStyles.input} value={profile?.username ?? user?.username ?? ''} readOnly /></Row>
+        <Row label="Full Name"><input style={cardStyles.input} value={form.fullName} onChange={setField('fullName')} /></Row>
+        <Row label="Email"><input type="email" style={cardStyles.input} value={form.email} onChange={setField('email')} /></Row>
+        <Row label="Department"><input style={cardStyles.input} value={form.department} onChange={setField('department')} /></Row>
+        <Row label="Institution"><input style={cardStyles.input} value={form.institution} onChange={setField('institution')} /></Row>
+        {message && <p role="status" style={styles.message}>{message}</p>}
+        <SaveBtn onClick={saveProfile} disabled={saving || loading} label={saving ? 'Saving…' : 'Save Profile'} />
       </Card>
     </div>
   );
@@ -152,29 +174,40 @@ function ProfileSection({ user }) {
 
 // ── Security ───────────────────────────────────────────────────────────────
 function SecuritySection() {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  async function submitPassword() {
+    setMessage('');
+    if (newPassword !== confirmPassword) { setMessage('New password and confirmation do not match.'); return; }
+    setBusy(true);
+    try {
+      await changeMyPassword(currentPassword, newPassword);
+      setCurrentPassword(''); setNewPassword(''); setConfirmPassword('');
+      setMessage('Password updated.');
+    } catch (e) { setMessage(e.message); }
+    finally { setBusy(false); }
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <Card title="Change Password">
-        <Row label="Current Password"><input type="password" style={cardStyles.input} placeholder="••••••••" /></Row>
-        <Row label="New Password"><input type="password" style={cardStyles.input} placeholder="••••••••" /></Row>
-        <Row label="Confirm Password"><input type="password" style={cardStyles.input} placeholder="••••••••" /></Row>
-        <SaveBtn label="Update Password" />
+        <Row label="Current Password"><input type="password" autoComplete="current-password" style={cardStyles.input} value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)} /></Row>
+        <Row label="New Password" hint="At least 12 characters"><input type="password" autoComplete="new-password" minLength={12} style={cardStyles.input} value={newPassword} onChange={e=>setNewPassword(e.target.value)} /></Row>
+        <Row label="Confirm Password"><input type="password" autoComplete="new-password" minLength={12} style={cardStyles.input} value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} /></Row>
+        {message && <p role="status" style={styles.message}>{message}</p>}
+        <SaveBtn label={busy ? 'Updating…' : 'Update Password'} onClick={submitPassword} disabled={busy || !currentPassword || !newPassword || !confirmPassword} />
       </Card>
       <Card title="Two-Factor Authentication">
         <Row label="2FA Status" hint="OTP sent via email on login">
-          <Badge color={C.low} bg={C.lowBg} label="Enabled" />
+          <Badge color={C.medium} bg={C.mediumBg} label="Email required" />
         </Row>
         <Row label="OTP Method"><input style={cardStyles.input} defaultValue="Email OTP" readOnly /></Row>
-        <SaveBtn label="Configure 2FA" />
+        <p style={styles.message}>Accounts with an email address receive a one-time code during login. Per-user 2FA controls are not available.</p>
       </Card>
       <Card title="Active Sessions">
-        <div style={cardStyles.sessionRow}>
-          <div>
-            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: C.textPrimary }}>Current Session</div>
-            <div style={{ fontSize: '0.72rem', color: C.textMuted }}>localhost · Chrome · Just now</div>
-          </div>
-          <Badge color={C.low} bg={C.lowBg} label="Active" />
-        </div>
+        <p style={styles.message}>The JWT is stored in this browser and expires automatically. Remote session revocation is not available yet.</p>
       </Card>
     </div>
   );
@@ -182,42 +215,57 @@ function SecuritySection() {
 
 // ── Notifications ──────────────────────────────────────────────────────────
 function NotificationsSection() {
-  const items = [
-    ['Critical Alerts',    'Notify on severity 5 threats',   true ],
-    ['High Severity',      'Notify on severity 4 threats',   true ],
-    ['Medium Severity',    'Notify on severity 3 threats',   false],
-    ['ETL Pipeline Errors','Notify when ingestion fails',    true ],
-    ['Audit Chain Breaks', 'Notify on hash chain violation', true ],
-    ['System Health',      'DB health and performance alerts',false],
-  ];
+  const { data, loading, error, refetch } = useApi(fetchNotificationPreferences, []);
+  const [preferences, setPreferences] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (data) setPreferences(Object.fromEntries(data.map(item => [item.key, item.enabled])));
+  }, [data]);
+  async function save() {
+    setSaving(true); setMessage('');
+    try { await saveNotificationPreferences(preferences); setMessage('Notification preferences saved.'); await refetch(); }
+    catch (e) { setMessage(e.message); }
+    finally { setSaving(false); }
+  }
   return (
     <Card title="Notification Preferences">
-      {items.map(([label, hint, on]) => (
-        <Row key={label} label={label} hint={hint}>
-          <Toggle defaultOn={on} />
+      {loading && <p style={styles.message}>Loading preferences…</p>}
+      {error && <p role="alert" style={styles.messageError}>{error}</p>}
+      {(data ?? []).map(item => (
+        <Row key={item.key} label={item.label} hint={item.description}>
+          <Toggle checked={preferences[item.key] ?? item.enabled} onChange={enabled=>setPreferences(current=>({...current,[item.key]:enabled}))} />
         </Row>
       ))}
-      <SaveBtn />
+      {message && <p role="status" style={styles.message}>{message}</p>}
+      <SaveBtn onClick={save} disabled={loading || saving} label={saving ? 'Saving…' : 'Save Preferences'} />
     </Card>
   );
 }
 
 // ── Audit ──────────────────────────────────────────────────────────────────
 function AuditSection() {
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function verify() {
+    setBusy(true); setError('');
+    try { setResult(await fetchAuditVerify()); }
+    catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <Card title="Audit Log Configuration">
+      <Card title="Audit Log Status">
         <Row label="Hash Algorithm"><input style={cardStyles.input} defaultValue="SHA-256" readOnly /></Row>
-        <Row label="Log Retention" hint="Days to retain audit entries">
-          <input style={cardStyles.input} defaultValue="365" type="number" />
-        </Row>
-        <Row label="pgAudit Status"><Badge color={C.medium} bg={C.mediumBg} label="Not installed (Windows)" /></Row>
-        <Row label="App-level Audit"><Badge color={C.low} bg={C.lowBg} label="Active" /></Row>
+        <Row label="App-level audit"><Badge color={C.low} bg={C.lowBg} label="Active" /></Row>
+        <Row label="pgAudit"><Badge color={C.medium} bg={C.mediumBg} label="Configured by PostgreSQL container" /></Row>
       </Card>
       <Card title="Chain Integrity">
-        <Row label="Last Verification"><input style={cardStyles.input} defaultValue="Verified — chain intact" readOnly /></Row>
-        <Row label="Total Log Entries"><input style={cardStyles.input} defaultValue="Loading…" readOnly /></Row>
-        <SaveBtn label="Run Verification Now" />
+        <p style={styles.message}>Verification reads and recomputes the current audit chain.</p>
+        {error && <p role="alert" style={styles.messageError}>{error}</p>}
+        {result && <p role="status" style={result.intact ? styles.message : styles.messageError}>{result.intact ? 'Chain verified.' : 'Integrity issue found.'} {result.totalRows} rows checked; {result.brokenRows?.length ?? 0} broken.</p>}
+        <SaveBtn label={busy ? 'Verifying…' : 'Verify Hash Chain'} onClick={verify} disabled={busy} />
       </Card>
     </div>
   );
@@ -243,13 +291,7 @@ function AccessSection() {
         ))}
       </Card>
       <Card title="Row-Level Security">
-        <Row label="RLS Status"><Badge color={C.low} bg={C.lowBg} label="Enabled" /></Row>
-        <Row label="Policy: cs.alert" hint="Viewers see OPEN/ACKNOWLEDGED only">
-          <Badge color={C.low} bg={C.lowBg} label="Active" />
-        </Row>
-        <Row label="Policy: cs.network_event" hint="DONE batches only">
-          <Badge color={C.low} bg={C.lowBg} label="Active" />
-        </Row>
+        <p style={styles.message}>Application role checks are active. PostgreSQL row-level security is currently disabled; database-level isolation policies still need implementation.</p>
       </Card>
     </div>
   );
@@ -260,15 +302,13 @@ function BackupSection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       <Card title="Backup Configuration">
-        <Row label="Backup Method"><input style={cardStyles.input} defaultValue="pg_dump / pg_restore" readOnly /></Row>
-        <Row label="Schedule" hint="Cron expression"><input style={cardStyles.input} defaultValue="0 2 * * *" /></Row>
-        <Row label="Retention (days)"><input style={cardStyles.input} defaultValue="30" type="number" /></Row>
-        <Row label="PITR Status"><Badge color={C.medium} bg={C.mediumBg} label="Optional — not configured" /></Row>
-        <SaveBtn label="Save Backup Config" />
+        <Row label="Backup Method"><input style={cardStyles.input} value="pg_dump / pg_restore" readOnly /></Row>
+        <Row label="Schedule"><span style={{ fontSize: '0.78rem', color: C.textSecondary }}>Configure with the host scheduler.</span></Row>
+        <Row label="PITR Status"><Badge color={C.medium} bg={C.mediumBg} label="Not configured" /></Row>
+        <p style={styles.message}>Backup and restore scripts are maintained with the deployment files; this page does not execute host commands.</p>
       </Card>
       <Card title="Manual Backup">
-        <Row label="Last Backup" hint="pg_dump output"><input style={cardStyles.input} defaultValue="Not run yet" readOnly /></Row>
-        <SaveBtn label="Run pg_dump Now" />
+        <Row label="Last Backup"><span style={{ fontSize: '0.78rem', color: C.textSecondary }}>Not reported by the API.</span></Row>
       </Card>
     </div>
   );
@@ -276,20 +316,20 @@ function BackupSection() {
 
 // ── Database ───────────────────────────────────────────────────────────────
 function DatabaseSection() {
+  const { data, loading, error } = useApi(fetchWorkspaceSummary, []);
   return (
     <Card title="Database Connection">
-      <Row label="Host"><input style={cardStyles.input} defaultValue="localhost" readOnly /></Row>
-      <Row label="Port"><input style={cardStyles.input} defaultValue="5432" readOnly /></Row>
-      <Row label="Database"><input style={cardStyles.input} defaultValue="cybershield" readOnly /></Row>
+      {error && <p role="alert" style={styles.messageError}>{error}</p>}
+      <Row label="Host"><input style={cardStyles.input} value={loading ? 'Loading…' : 'Configured by server'} readOnly /></Row>
+      <Row label="Port"><input style={cardStyles.input} value="Configured by server" readOnly /></Row>
+      <Row label="Database"><input style={cardStyles.input} value={data?.database ?? (loading ? 'Loading…' : 'Unavailable')} readOnly /></Row>
       <Row label="Schema"><input style={cardStyles.input} defaultValue="cs" readOnly /></Row>
       <Row label="Pool Size" hint="Min / Max">
         <input style={cardStyles.input} defaultValue="2 / 20" readOnly />
       </Row>
-      <Row label="PostgreSQL Version"><input style={cardStyles.input} defaultValue="17" readOnly /></Row>
+      <Row label="PostgreSQL Version"><input style={cardStyles.input} value={data?.serverVersion ?? (loading ? 'Loading…' : 'Unavailable')} readOnly /></Row>
       <Row label="Partitioning"><Badge color={C.low} bg={C.lowBg} label="RANGE on event_time" /></Row>
-      <Row label="Extensions">
-        <span style={{ fontSize: '0.78rem', color: C.textSecondary }}>pgcrypto · pg_stat_statements</span>
-      </Row>
+      <Row label="Database size"><span style={{ fontSize: '0.78rem', color: C.textSecondary }}>{data?.sizeBytes ? `${(data.sizeBytes / 1024 ** 3).toFixed(2)} GB` : '—'}</span></Row>
     </Card>
   );
 }
@@ -299,22 +339,9 @@ function AppearanceSection() {
   return (
     <Card title="Theme & Display">
       <Row label="Colour Theme">
-        <select style={cardStyles.input}>
-          <option>Light (Default)</option>
-          <option>Dark</option>
-          <option>System</option>
-        </select>
+        <input style={cardStyles.input} value="Light" readOnly />
       </Row>
-      <Row label="Accent Colour">
-        <select style={cardStyles.input}>
-          <option>Teal + Blue (Default)</option>
-          <option>Purple + Indigo</option>
-          <option>Green + Teal</option>
-        </select>
-      </Row>
-      <Row label="Compact Mode"><Toggle defaultOn={false} /></Row>
-      <Row label="Animations"><Toggle defaultOn={true} /></Row>
-      <SaveBtn />
+      <p style={styles.message}>Theme and accent customization are not implemented; the screen shows the active light theme.</p>
     </Card>
   );
 }
@@ -329,7 +356,7 @@ function AboutSection() {
         ['University',   'University of Engineering and Technology, Lahore'],
         ['Course',       'Advanced Database Management Systems (ADBMS)'],
         ['Session',      '2025 – 2028'],
-        ['Database',     'PostgreSQL 16 (locally: v17)'],
+        ['Database',     'PostgreSQL (live version shown in Database settings)'],
         ['Backend',      'ASP.NET Core 9 · Npgsql 8'],
         ['Frontend',     'React 18 · Vite 5 · Chart.js 4'],
         ['Dataset',      'UNSW-NB15 (~2.54M rows) · CIC-IDS2017'],
@@ -345,11 +372,19 @@ function AboutSection() {
 }
 
 // ── Toggle component ───────────────────────────────────────────────────────
-function Toggle({ defaultOn }) {
-  const [on, setOn] = useState(defaultOn);
+function Toggle({ defaultOn = false, checked, onChange }) {
+  const [localValue, setLocalValue] = useState(defaultOn);
+  const on = checked ?? localValue;
+  function toggle() {
+    if (onChange) onChange(!on);
+    else setLocalValue(!on);
+  }
   return (
     <button
-      onClick={() => setOn(p => !p)}
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={toggle}
       style={{
         width: 42, height: 22, borderRadius: 11, border: 'none', cursor: 'pointer',
         background: on ? C.teal : C.border,
@@ -371,6 +406,8 @@ const styles = {
   heading: { borderBottom: `1px solid ${C.border}`, paddingBottom: 16 },
   h1:  { margin: 0, fontSize: '1.4rem', fontWeight: 700, color: C.textPrimary },
   sub: { margin: '4px 0 0', fontSize: '0.82rem', color: C.textSecondary },
+  message: { margin: '8px 0', fontSize: '0.78rem', color: C.textSecondary, lineHeight: 1.5 },
+  messageError: { margin: '8px 0', fontSize: '0.78rem', color: C.critical, lineHeight: 1.5 },
   body: { display: 'flex', gap: 24, alignItems: 'flex-start' },
   subSidebar: {
     width: 200, flexShrink: 0,
