@@ -7,6 +7,8 @@ psycopg2-binary>=2.9.9          # PostgreSQL driver with COPY support
 # Data processing
 pandas>=2.2.3                   # DataFrame ETL, chunked CSV reading; supports Python 3.13
 numpy>=1.26.0                   # Numeric coercion helpers
+scikit-learn>=1.5               # UNSW-NB15 baseline classifier and evaluation
+joblib>=1.4                     # Persist trained sklearn pipeline
 
 # Environment / configuration
 python-dotenv>=1.0.0            # Load .env file into os.environ

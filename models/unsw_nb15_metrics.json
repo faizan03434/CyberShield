@@ -1,0 +1,125 @@
+{
+  "dataset": "UNSW-NB15",
+  "target": "label",
+  "positive_class": "attack",
+  "trained_at_utc": "2026-12-26T17:14:24.796370+00:00",
+  "train_file": "UNSW_NB15_testing-set.csv",
+  "test_file": "UNSW_NB15_training-set.csv",
+  "split_note": "Local CSV contents have canonical train/test row counts under opposite filenames.",
+  "train_rows": 140272,
+  "validation_rows": 35069,
+  "test_rows": 82332,
+  "feature_count": 42,
+  "features": [
+    "dur",
+    "proto",
+    "service",
+    "state",
+    "spkts",
+    "dpkts",
+    "sbytes",
+    "dbytes",
+    "rate",
+    "sttl",
+    "dttl",
+    "sload",
+    "dload",
+    "sloss",
+    "dloss",
+    "sinpkt",
+    "dinpkt",
+    "sjit",
+    "djit",
+    "swin",
+    "stcpb",
+    "dtcpb",
+    "dwin",
+    "tcprtt",
+    "synack",
+    "ackdat",
+    "smean",
+    "dmean",
+    "trans_depth",
+    "response_body_len",
+    "ct_srv_src",
+    "ct_state_ttl",
+    "ct_dst_ltm",
+    "ct_src_dport_ltm",
+    "ct_dst_sport_ltm",
+    "ct_dst_src_ltm",
+    "is_ftp_login",
+    "ct_ftp_cmd",
+    "ct_flw_http_mthd",
+    "ct_src_ltm",
+    "ct_srv_dst",
+    "is_sm_ips_ports"
+  ],
+  "excluded_columns": [
+    "attack_cat",
+    "id",
+    "label"
+  ],
+  "sklearn_version": "1.10.0",
+  "model": "RandomForestClassifier",
+  "random_state": 42,
+  "threshold_objective": "maximize attack-class F1 on stratified validation split",
+  "default_threshold": 0.5,
+  "tuned_threshold": 0.43095254950885487,
+  "validation_f1_at_tuned_threshold": 0.9710325365200843,
+  "accuracy_at_default_threshold": 0.888342321333139,
+  "precision_attack_at_default_threshold": 0.8419727852533166,
+  "recall_attack_at_default_threshold": 0.9814038648195536,
+  "f1_attack_at_default_threshold": 0.9063572745515478,
+  "accuracy": 0.8689452460768595,
+  "precision_attack": 0.8130165289256198,
+  "recall_attack": 0.9895658695843995,
+  "f1_attack": 0.8926453615632587,
+  "roc_auc": 0.9840130037608418,
+  "confusion_matrix_default_labels_0_1": [
+    [
+      28650,
+      8350
+    ],
+    [
+      843,
+      44489
+    ]
+  ],
+  "confusion_matrix_labels_0_1": [
+    [
+      26683,
+      10317
+    ],
+    [
+      473,
+      44859
+    ]
+  ],
+  "classification_report": {
+    "normal": {
+      "precision": 0.9825821181322728,
+      "recall": 0.7211621621621621,
+      "f1-score": 0.8318161980173328,
+      "support": 37000.0
+    },
+    "attack": {
+      "precision": 0.8130165289256198,
+      "recall": 0.9895658695843995,
+      "f1-score": 0.8926453615632587,
+      "support": 45332.0
+    },
+    "accuracy": 0.8689452460768595,
+    "macro avg": {
+      "precision": 0.8977993235289463,
+      "recall": 0.8553640158732808,
+      "f1-score": 0.8622307797902957,
+      "support": 82332.0
+    },
+    "weighted avg": {
+      "precision": 0.8892193030674621,
+      "recall": 0.8689452460768595,
+      "f1-score": 0.8653087360567817,
+      "support": 82332.0
+    }
+  }
+}

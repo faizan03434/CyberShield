@@ -55,6 +55,7 @@ CyberShield/
 │   └── views/            # Materialized and regular view definitions
 ├── docs/                 # Design documents, ER diagrams, reports
 ├── etl/                  # Python/Pandas ETL pipeline
+├── ml/                   # Reproducible UNSW-NB15 classifier training
 ├── scripts/              # Utility shell/Python scripts
 ├── src/                  # ASP.NET Core Web API (Npgsql)
 ├── docker-compose.yml
@@ -73,6 +74,24 @@ CyberShield/
 | Synthetic login / DB activity logs | RBAC, audit, and trigger demos |
 
 > Dataset labels are used **only** for post-hoc evaluation and are never fed into the detection logic as input features.
+
+### Train the baseline classifier
+
+With the Python environment active and dependencies installed, run:
+
+```bash
+python -m ml.train_unsw
+```
+
+This uses the local CSV contents with the canonical UNSW split sizes. In this
+workspace, the 175,341-row split is stored in `UNSW_NB15_testing-set.csv` and
+the 82,332-row split in `UNSW_NB15_training-set.csv`, so the command trains on
+the former and evaluates on the latter. The binary `label` is the target;
+`attack_cat` and `id` are excluded from input features. The model is written to
+`models/unsw_nb15.joblib` with its tuned decision threshold, and
+evaluation metrics to `models/unsw_nb15_metrics.json`. The threshold is chosen
+by maximizing attack F1 on a stratified validation slice of the training data;
+the separate test split is only used for the final comparison.
 
 ---
 
