@@ -107,6 +107,8 @@ _UNSW_COL_MAP: Dict[str, str] = {
     "dsport":          "dst_port",
     "proto":           "protocol",
     "dur":             "duration_sec",
+    "Sload":           "sload",
+    "Dload":           "dload",
     "sbytes":          "sbytes",
     "dbytes":          "dbytes",
     "Spkts":           "spkts",

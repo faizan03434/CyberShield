@@ -33,6 +33,67 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  model:
+    build:
+      context: .
+      dockerfile: ml/Dockerfile
+    image: cybershield-model:local
+    environment:
+      CYBERSHIELD_MODEL_PATH: /app/models/unsw_nb15.joblib
+    expose:
+      - "8001"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: src/CyberShield.Api/Dockerfile
+    image: cybershield-api:local
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT__SECRETKEY: ${JWT_SECRETKEY:?Set JWT_SECRETKEY in .env}
+      ModelService__BaseUrl: http://model:8001/
+      Smtp__Host: ${SMTP_HOST:-smtp.gmail.com}
+      Smtp__Port: ${SMTP_PORT:-587}
+      Smtp__Username: ${SMTP_USERNAME:-}
+      Smtp__Password: ${SMTP_PASSWORD:-}
+      Smtp__From: ${SMTP_FROM:-}
+      Smtp__FromName: ${SMTP_FROM_NAME:-CyberShield}
+    depends_on:
+      db:
+        condition: service_healthy
+      model:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-5082}:8080"
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    image: cybershield-dashboard:local
+    depends_on:
+      - api
+    ports:
+      - "${DASHBOARD_PORT:-5173}:80"
+    restart: unless-stopped
+
 volumes:
   postgres_data:
     name: cybershield_postgres_data

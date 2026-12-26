@@ -1,16 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import NotificationPanel from './NotificationPanel';
 import { fetchAlerts } from '../api/client';
 import { C, FONT, SHADOW } from '../styles/theme';
 
-export default function Topbar({ user, onLogout, onNavigate }) {
+export default function Topbar({ user, onLogout, onNavigate, onSearch }) {
   const [showNotif, setShowNotif] = useState(false);
   const [openAlerts, setOpenAlerts] = useState(0);
+  const [search, setSearch] = useState('');
+  const searchRef = useRef(null);
   useEffect(() => {
     let alive = true;
     const refresh = () => fetchAlerts({ status: 'OPEN' }).then(rows => { if (alive) setOpenAlerts(rows.length); }).catch(() => { if (alive) setOpenAlerts(0); });
     refresh(); const timer = setInterval(refresh, 30000);
     return () => { alive = false; clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
   }, []);
 
   const initials = user?.username
@@ -31,15 +44,18 @@ export default function Topbar({ user, onLogout, onNavigate }) {
   return (
     <header style={styles.topbar}>
       {/* Search */}
-      <div style={styles.searchWrap}>
+      <form style={styles.searchWrap} onSubmit={event => { event.preventDefault(); if (search.trim()) onSearch(search); }}>
         <span style={styles.searchIcon}>🔍</span>
         <input
+          ref={searchRef}
           style={styles.searchInput}
-          placeholder="Search events, IPs, queries, users..."
-          readOnly
+          value={search}
+          onChange={event => setSearch(event.target.value)}
+          placeholder="Find events by source or destination IP..."
+          aria-label="Search network events by IP"
         />
         <span style={styles.searchShortcut}>Ctrl + K</span>
-      </div>
+      </form>
 
       {/* Right side */}
       <div style={styles.right}>

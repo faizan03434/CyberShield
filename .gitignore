@@ -29,6 +29,9 @@ venv/
 # Benchmark results
 benchmarks/results/*.json
 
+# Database backups
+/db/recovery/backups/
+
 # OS / IDE
 .DS_Store
 Thumbs.db

@@ -7,10 +7,6 @@ import { fetchAlerts, fetchHourlyStats } from '../../api/client';
 import { useApi } from '../../hooks/useApi';
 import { C, FONT } from '../../styles/theme';
 
-// Fake sparkline data to match mockup visual (real data would come from API)
-const SPARK_UP   = [3,5,4,7,6,8,7,9,8,11,10,12];
-const SPARK_DOWN = [12,10,11,9,8,7,9,6,8,5,7,4];
-
 export default function OverviewPage({ onNavigate }) {
   const [period, setPeriod] = useState('24h');
   const hours = { '24h': 24, week: 168, month: 720, all: null }[period];
