@@ -42,6 +42,10 @@ CREATE OR REPLACE PROCEDURE cs.transition_alert(
     p_note        TEXT DEFAULT NULL
 )
 LANGUAGE plpgsql
+-- Runs as the owner so analysts can record history and audit rows through this
+-- procedure without holding direct write access to those tables.
+SECURITY DEFINER
+SET search_path = cs, public, pg_temp
 AS $$
 DECLARE
     v_old_alert      cs.alert%ROWTYPE;

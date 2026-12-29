@@ -51,7 +51,7 @@ public sealed class AuthController : ControllerBase
         }
 
         var (token, expiresAt) = _jwt.Issue(user.Username, user.RoleName);
-        return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = user.RoleName });
+        return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = JwtTokenService.ToRoleClaim(user.RoleName) });
     }
 
     [HttpPost("login/2fa")]
@@ -69,7 +69,7 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid or expired OTP." });
 
         var (token, expiresAt) = _jwt.Issue(user.Username, user.RoleName);
-        return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = user.RoleName });
+        return Ok(new TokenResponseDto { Token = token, ExpiresAt = expiresAt, Role = JwtTokenService.ToRoleClaim(user.RoleName) });
     }
 
     [HttpPost("register")]

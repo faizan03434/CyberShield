@@ -9,6 +9,9 @@ import SettingsPage from './components/pages/SettingsPage';
 import WorkspacePage from './components/pages/WorkspacePage';
 import { C, FONT } from './styles/theme';
 
+// ASP.NET Core writes ClaimTypes.Role into the JWT under this full claim name.
+const ROLE_CLAIM = 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
+
 export default function App() {
   const [user, setUser] = useState(null);
   const [activePage, setActivePage] = useState('overview');
@@ -46,7 +49,7 @@ export default function App() {
       const decoded = JSON.parse(atob(payload));
       return {
         username: decoded.sub || decoded.username || 'User',
-        role: decoded.role || 'viewer',
+        role: decoded[ROLE_CLAIM] || decoded.role || 'viewer',
       };
     } catch {
       return null;
@@ -95,7 +98,7 @@ export default function App() {
 
         {/* Page content */}
         <div style={styles.content}>
-          <PageComponent onNavigate={setActivePage} user={user} activePage={activePage} initialSearch={eventSearch} />
+          <PageComponent onNavigate={setActivePage} user={user} page={activePage} initialSearch={eventSearch} />
         </div>
       </div>
     </div>
