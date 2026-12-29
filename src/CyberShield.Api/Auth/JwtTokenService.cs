@@ -25,6 +25,13 @@ public sealed class JwtTokenService
         _settings = settings;
     }
 
+    /// <summary>
+    /// Maps cs.role.role_name to the role claim the API authorizes against.
+    /// The database calls the read-only role "readonly"; controllers use "viewer".
+    /// </summary>
+    public static string ToRoleClaim(string roleName) =>
+        roleName == "readonly" ? "viewer" : roleName;
+
     public (string Token, DateTimeOffset ExpiresAt) Issue(string username, string role)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.SecretKey));
@@ -35,7 +42,7 @@ public sealed class JwtTokenService
         {
             new Claim(JwtRegisteredClaimNames.Sub, username),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, role),
+            new Claim(ClaimTypes.Role, ToRoleClaim(role)),
             new Claim(ClaimTypes.Name, username),
         };
 

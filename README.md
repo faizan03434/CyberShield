@@ -116,8 +116,9 @@ row. Analyst/admin requests are recorded in `cs.model_inference`; attack
 predictions create an alert with linked event evidence. Scoring is idempotent
 for each event and model version.
 
-Migrations V012–V014 add ML flow fields, inference records, user settings,
-automatic UNSW batch scoring, and PostgreSQL row policies. Completed UNSW ETL
+Migrations V012–V015 add ML flow fields, inference records, user settings,
+automatic UNSW batch scoring, PostgreSQL row policies, and the alert workflow
+functions, history triggers, and materialized views. Completed UNSW ETL
 batches enter a durable scoring queue; the API worker scores their events and
 links attack decisions to alerts. New database containers apply all migrations
 on first start. For a volume created before these migrations, run

@@ -35,7 +35,7 @@ GRANT INSERT, UPDATE ON cs.alert TO cs_analyst;
 GRANT INSERT ON cs.alert_evidence TO cs_analyst;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA cs TO cs_analyst;
 GRANT INSERT, UPDATE ON cs.model_inference TO cs_analyst;
-GRANT EXECUTE ON PROCEDURE cs.transition_alert(UUID, cs.alert_status, VARCHAR, TEXT) TO cs_analyst;
+-- cs.transition_alert() is created, and its EXECUTE grants applied, in V015.
 GRANT EXECUTE ON FUNCTION cs.verify_audit_chain() TO cs_admin;
 GRANT UPDATE (full_name, department, institution, email, password_hash, updated_at)
     ON cs.app_user TO cs_analyst, cs_viewer;
