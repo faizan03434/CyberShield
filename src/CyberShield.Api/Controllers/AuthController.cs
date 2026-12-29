@@ -45,6 +45,12 @@ public sealed class AuthController : ControllerBase
             catch (Exception ex)
             {
                 Console.WriteLine($"[2FA email error] {ex.Message}");
+                // Dev fallback: return OTP in response when SMTP is not configured.
+                // In production, configure real SMTP credentials via environment variables.
+                var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production";
+                if (env == "Development")
+                    return Ok(new { requires2fa = true, email = Mask(user.Email), devOtp = otp2fa });
+
                 return StatusCode(StatusCodes.Status503ServiceUnavailable,
                     new { message = "OTP delivery is unavailable. Try again later." });
             }
